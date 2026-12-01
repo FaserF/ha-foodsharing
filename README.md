@@ -1,6 +1,8 @@
-﻿[![Home Assistant Marketplace](https://img.shields.io/badge/Home_Assistant-Marketplace-41BDF5.svg?style=for-the-badge&logo=homeassistant&logoColor=white)](https://www.home-assistant.io)
+﻿[![Home Assistant Marketplace (fka HACS)](https://img.shields.io/badge/Home_Assistant-Marketplace-41BDF5.svg?style=for-the-badge&logo=homeassistant&logoColor=white)](https://www.home-assistant.io)
+<!-- ha-marketplace:exclude-start -->
 [![Downloads (Current release)](https://img.shields.io/github/downloads/FaserF/ha-foodsharing/latest/foodsharing.zip?label=Downloads%20(Current%20release)&style=for-the-badge)](https://github.com/FaserF/ha-foodsharing/releases)
 [![GitHub Release](https://img.shields.io/github/v/release/FaserF/ha-foodsharing?style=for-the-badge)](https://github.com/FaserF/ha-foodsharing/releases)
+<!-- ha-marketplace:exclude-end -->
 
 # Foodsharing.de Home Assistant Integration 🧺
 
@@ -64,11 +66,12 @@ A comprehensive [Home Assistant](https://www.home-assistant.io/) custom integrat
 
 ---
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation 🛠️
 
-### 1. Using HACS (Recommended)
+### 1. Using Home Assistant Marketplace (fka HACS) (Recommended)
 
-This integration is available in the **HACS Default Repository**.
+This integration is available in the **Home Assistant Marketplace (fka HACS) Default Repository**.
 
 1. Open Marketplace.
 2. Search for **"Foodsharing"**.
@@ -85,6 +88,7 @@ This integration is available in the **HACS Default Repository**.
 4. Restart Home Assistant.
 
 ---
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration ⚙️
 
