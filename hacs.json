@@ -7,5 +7,6 @@
     "CH"
   ],
   "zip_release": true,
-  "filename": "foodsharing.zip"
+  "filename": "foodsharing.zip",
+  "homeassistant": "2026.12.0"
 }

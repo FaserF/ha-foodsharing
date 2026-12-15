@@ -18,6 +18,8 @@ TO_REDACT = {
     "fairteiler_name",
     "basket_display_name",
 }
+ISSUE_KEYS_TO_REDACT = {"email"}
+
 
 
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
