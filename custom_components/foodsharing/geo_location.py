@@ -7,13 +7,13 @@ from homeassistant.components.geo_location import GeolocationEvent
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.device_registry import ChildDeviceInfo, DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .coordinator import FoodsharingCoordinator
-from .helpers import get_locations_from_entry, haversine_km
+from .helpers import get_account_device_id, get_locations_from_entry, haversine_km
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -36,6 +36,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
 
         new_entities: list[GeolocationEvent] = []
         current_ids: set[str] = set()
+        seen_basket_ids: set[str] = set()
 
         for idx, loc in enumerate(locations):
             if idx >= len(entry_locs):
@@ -52,6 +53,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
                 basket_lon = basket.get("longitude")
                 if raw_id is None or basket_lat is None or basket_lon is None:
                     continue
+                basket_uid = str(raw_id)
+                if basket_uid in seen_basket_ids:
+                    continue
+                seen_basket_ids.add(basket_uid)
                 basket_key = f"{idx}_basket_{raw_id}"
                 current_ids.add(basket_key)
 
@@ -142,13 +147,19 @@ class FoodsharingBasketGeoLocation(CoordinatorEntity[FoodsharingCoordinator], Ge
         self._attr_source = DOMAIN
 
         # Location Device
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, f"{email}_{home_lat}_{home_lon}")},
-            name=f"Foodsharing Location ({home_lat}, {home_lon})",
-            manufacturer="foodsharing.de",
-            model="Location Tracker",
-            via_device=(DOMAIN, email),
-        )
+        loc_identifiers = {(DOMAIN, f"{email}_{home_lat}_{home_lon}")}
+        loc_name = f"Location ({home_lat}, {home_lon})"
+        if (parent_id := get_account_device_id(coordinator.hass, entry, email)) is not None:
+            self._attr_device_info = ChildDeviceInfo(
+                identifiers=loc_identifiers,
+                name=loc_name,
+                parent_device_id=parent_id,
+            )
+        else:
+            self._attr_device_info = DeviceInfo(
+                identifiers=loc_identifiers,
+                name=f"Foodsharing {loc_name}",
+            )
 
         self._update_from_basket(basket)
 
@@ -239,13 +250,19 @@ class FoodsharingFairteilerGeoLocation(CoordinatorEntity[FoodsharingCoordinator]
         self._attr_source = DOMAIN
 
         # Location Device
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, f"{email}_{home_lat}_{home_lon}")},
-            name=f"Foodsharing Location ({home_lat}, {home_lon})",
-            manufacturer="foodsharing.de",
-            model="Location Tracker",
-            via_device=(DOMAIN, email),
-        )
+        loc_identifiers = {(DOMAIN, f"{email}_{home_lat}_{home_lon}")}
+        loc_name = f"Location ({home_lat}, {home_lon})"
+        if (parent_id := get_account_device_id(coordinator.hass, entry, email)) is not None:
+            self._attr_device_info = ChildDeviceInfo(
+                identifiers=loc_identifiers,
+                name=loc_name,
+                parent_device_id=parent_id,
+            )
+        else:
+            self._attr_device_info = DeviceInfo(
+                identifiers=loc_identifiers,
+                name=f"Foodsharing {loc_name}",
+            )
 
         self._update_from_fp(fp)
 

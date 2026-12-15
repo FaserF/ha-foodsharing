@@ -56,13 +56,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if is_new_coordinator:
         await coordinator.async_load_session()
 
-    # Initial data fetch. We use a standard refresh to avoid overly strict state checks
-    try:
-        await coordinator.async_refresh()
-        # Ensure fresh cookies (e.g. from a successful re-auth config flow) are written to disk
-        await coordinator.async_save_session()
-    except Exception as ex:
-        _LOGGER.warning("Initial fetch failed for %s: %s", mask_email(email), ex)
+    async def _async_initial_fetch() -> None:
+        try:
+            await coordinator.async_refresh()
+            await coordinator.async_save_session()
+        except Exception as ex:
+            _LOGGER.warning("Initial fetch failed for %s: %s", mask_email(email), ex)
+
+    entry.async_create_background_task(
+        hass,
+        _async_initial_fetch(),
+        f"{DOMAIN}_first_refresh_{entry.entry_id}",
+    )
 
     if is_new_coordinator:
         device_registry = dr.async_get(hass)

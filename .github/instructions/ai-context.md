@@ -1,17 +1,20 @@
 # AI Context & Instructions for ha-foodsharing
 
 ## 🧬 Project DNA
+
 **Repository:** `ha-foodsharing`
 **Type:** Home Assistant Custom Integration
 **Domain:** `foodsharing`
 **Description:** A comprehensive Home Assistant custom integration for Foodsharing.de — monitor nearby food baskets, fairteiler locations, pickup schedules, messages, and notifications directly from your smart home dashboard. This integration utilizes the official Foodsharing.de API.
 
 ## 🛠 Tech Stack & Standards
+
 - **Core Languages:** Python (Async/Await), Home Assistant Core API
 - **Toolchain:** Standard
 - **Dependencies:** None specified
 
 ## 📐 Coding Guidelines (Home Assistant Context)
+
 - **Architecture:** Must adhere to modern Home Assistant architecture guidelines (`config_flow`, `coordinator`, `entity`).
 - **Typing:** Strict typing is enforced. Use `mypy` annotations and avoid `Any`.
 - **Asynchronous Patterns:** Operations must be non-blocking. Use `asyncio` and `aiohttp` for I/O operations. Do not use `requests` or blocking time sleeps.
@@ -21,22 +24,27 @@
 ## 🤖 Tool-Specific Optimization
 
 ### 🐙 GitHub Copilot
-- **Code Generation:** When generating entity definitions, ensure they inherit from standard HA classes (e.g., `CoordinatorEntity`). 
+
+- **Code Generation:** When generating entity definitions, ensure they inherit from standard HA classes (e.g., `CoordinatorEntity`).
 - **Boilerplate:** Match the existing structure of the file. Do not invent new configuration schemas if `cv.schema` or `voluptuous` are already imported.
 
 ### 🧠 Claude Code
+
 - **Refactoring & Complex Tasks:** Before executing changes, review `__init__.py` and `manifest.json`. Map out the data flow from `config_flow` -> `Coordinator` -> `Entities`.
 - **Validation:** Always verify imports and type safety. If proposing a fix for a state error, trace the variable back to the API response.
 
 ### 🚀 Google Antigravity
+
 - **Codebase Navigation:** Begin by analyzing `custom_components/foodsharing/`. Search for established patterns in `api.py` or `coordinator.py` before modifying entities.
-- **Testing Requirements:** When modifying logic, run or propose tests matching the existing `tests/` directory structure. 
+- **Testing Requirements:** When modifying logic, run or propose tests matching the existing `tests/` directory structure.
 
 ## 🧪 Test Procedures
+
 - **Execution:** Use standard `pytest` framework.
 - **Coverage:** Mock network requests using `aioresponses` or `pytest-httpx`. Never make live API calls in tests.
 
 ## 🚫 Exclusion Rules
+
 - **NEVER MODIFY:**
   - `translations/` (unless specifically asked to add a new string)
   - `hacs.json` (managed via CI/CD or strictly manually)
