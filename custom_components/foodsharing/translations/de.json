@@ -66,6 +66,9 @@
     "abort": {
       "already_configured": "Dieser Foodsharing-Account-Standort ist bereits eingerichtet.",
       "reauth_successful": "Die Authentifizierung war erfolgreich."
+    },
+    "progress": {
+      "connecting": "Verbindung wird hergestellt und Konfiguration wird geprüft..."
     }
   },
   "selector": {

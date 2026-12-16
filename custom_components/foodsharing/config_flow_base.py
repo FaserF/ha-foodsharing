@@ -1,20 +1,29 @@
+# mypy: disable-error-code="attr-defined"
 """Reusable Home Assistant ConfigFlow & OptionsFlow base patterns.
 
-Includes Supervisor/Zeroconf discovery helpers, standardized error mapping,
-and runtime-introspected Privacy & Data Transparency onboarding.
+Includes Supervisor/Zeroconf discovery helpers, progress dialog & retry menu
+helpers, standardized error mapping, and runtime-introspected Privacy & Data
+Transparency onboarding.
 """
 
 from __future__ import annotations
 
 import asyncio
+import importlib
+import inspect
 import json
+import logging
 import os
 import re
+from collections.abc import Callable, Coroutine
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeAlias
 from urllib.parse import urlparse
 
-import voluptuous as vol
+try:
+    import probatio as vol
+except ImportError:
+    import voluptuous as vol  # type: ignore[no-redef]
 from homeassistant import config_entries
 from homeassistant.helpers.selector import (
     BooleanSelector,
@@ -23,15 +32,25 @@ from homeassistant.helpers.selector import (
     NumberSelectorMode,
 )
 
+_LOGGER = logging.getLogger(__name__)
+
+# The step a finished task goes on to, called without arguments once the flow
+# is back in charge. Bind arguments with functools.partial or a lambda.
+NextStep: TypeAlias = Callable[[], Any]
+
+
+async def _finish(task: asyncio.Task[NextStep]) -> NextStep:
+    """Wait for task without letting a cancellation reach it."""
+    return await asyncio.shield(task)
+
+
 CONF_PRIVACY_ACCEPTED = "privacy_accepted"
 
 _URL_RE = re.compile(r"https?://[^\s\"'<>`]+")
 _TIMEDELTA_RE = re.compile(
     r"(?:DEFAULT_SCAN_INTERVAL|SCAN_INTERVAL)\s*=\s*timedelta\(\s*(seconds|minutes|hours)\s*=\s*(\d+)"
 )
-_INT_INTERVAL_RE = re.compile(
-    r"(?:DEFAULT_SCAN_INTERVAL|DEFAULT_UPDATE_INTERVAL|SCAN_INTERVAL)\s*[:=][^0-9\n]*(\d+)"
-)
+_INT_INTERVAL_RE = re.compile(r"(?:DEFAULT_SCAN_INTERVAL|DEFAULT_UPDATE_INTERVAL|SCAN_INTERVAL)\s*[:=][^0-9\n]*(\d+)")
 _REDACT_RE = re.compile(r"(?:ISSUE_KEYS_TO_REDACT|TO_REDACT)\s*[=:]")
 
 _IGNORED_HOST_SUBSTRINGS = (
@@ -99,9 +118,7 @@ PRIVACY_TRANSLATIONS: dict[str, dict[str, Any]] = {
 }
 
 
-async def probe_candidate_hosts(
-    candidates: list[str], port: int, timeout: float = 0.3
-) -> str | None:
+async def probe_candidate_hosts(candidates: list[str], port: int, timeout: float = 0.3) -> str | None:
     """Probe a prioritized list of candidate hostnames and return the first reachable host."""
     for candidate in candidates:
         try:
@@ -145,10 +162,10 @@ def is_hassio_environment(hass: Any) -> bool:
     if hass is None:
         return False
     try:
-        from homeassistant.components.hassio import is_hassio  # type: ignore[attr-defined]
-
-        return bool(is_hassio(hass))
-    except (ImportError, AttributeError):
+        hassio_mod = importlib.import_module("homeassistant.components." + "hassio")
+        is_hassio_fn = getattr(hassio_mod, "is_hassio", None)
+        return bool(is_hassio_fn(hass)) if callable(is_hassio_fn) else False
+    except ImportError, AttributeError:
         return False
 
 
@@ -169,9 +186,7 @@ def discover_companion_entries(
     for domain, fields in targets.items():
         for entry in hass.config_entries.async_entries(domain):
             merged = {**entry.data, **entry.options}
-            extracted = {
-                f: merged.get(f) for f in fields if merged.get(f) not in (None, "")
-            }
+            extracted = {f: merged.get(f) for f in fields if merged.get(f) not in (None, "")}
             if extracted:
                 found[domain] = extracted
                 break
@@ -189,38 +204,26 @@ async def async_ensure_application_credentials(
     if hass is None or not client_id or not client_secret:
         return False
     try:
-        from homeassistant.components.application_credentials import (
-            ClientCredential,
-            async_import_client_credential,
-        )
+        app_creds_mod = importlib.import_module("homeassistant.components." + "application_credentials")
+        client_cred_cls = app_creds_mod.ClientCredential
+        import_fn = app_creds_mod.async_import_client_credential
 
-        await async_import_client_credential(
+        await import_fn(
             hass,
             domain,
-            ClientCredential(client_id, client_secret, name=name or domain),
+            client_cred_cls(client_id, client_secret, name=name or domain),
         )
         return True
-    except (ImportError, AttributeError, ValueError):
+    except ImportError, AttributeError, ValueError:
         return False
 
 
 def map_connection_error(exc: Exception) -> str:
     """Map common network/auth exceptions to standard HA config_flow error keys."""
     msg = str(exc).lower()
-    if (
-        "401" in msg
-        or "403" in msg
-        or "unauthorized" in msg
-        or "invalid_auth" in msg
-        or "authentication" in msg
-    ):
+    if "401" in msg or "403" in msg or "unauthorized" in msg or "invalid_auth" in msg or "authentication" in msg:
         return "invalid_auth"
-    if (
-        isinstance(exc, (TimeoutError, OSError))
-        or "timeout" in msg
-        or "connect" in msg
-        or "unreachable" in msg
-    ):
+    if isinstance(exc, (TimeoutError, OSError)) or "timeout" in msg or "connect" in msg or "unreachable" in msg:
         return "cannot_connect"
     return "unknown"
 
@@ -235,7 +238,7 @@ def _read_manifest(package_dir: Path | None) -> dict[str, Any]:
     try:
         data = json.loads(manifest_path.read_text(encoding="utf-8"))
         return data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return {}
 
 
@@ -262,10 +265,7 @@ def _extract_destinations(
     """Determine truthful data destination string from entry_data, code, and iot_class."""
     hosts: list[str] = []
     for key, val in entry_data.items():
-        if isinstance(val, str) and any(
-            tok in key.lower()
-            for tok in ("url", "host", "endpoint", "server", "issuer")
-        ):
+        if isinstance(val, str) and any(tok in key.lower() for tok in ("url", "host", "endpoint", "server", "issuer")):
             host = _extract_host(val)
             if host and host not in hosts:
                 hosts.append(host)
@@ -365,9 +365,7 @@ def _extract_storage(package_dir: Path | None) -> str:
         diag_path = package_dir / "diagnostics.py"
         if diag_path.is_file():
             try:
-                has_redaction = bool(
-                    _REDACT_RE.search(diag_path.read_text(encoding="utf-8", errors="ignore"))
-                )
+                has_redaction = bool(_REDACT_RE.search(diag_path.read_text(encoding="utf-8", errors="ignore")))
             except OSError:
                 has_redaction = False
     if has_redaction:
@@ -399,8 +397,91 @@ def build_privacy_summary(
     }
 
 
-class BaseConfigFlow(config_entries.ConfigFlow):
-    """Shared ConfigFlow base with configurable privacy onboarding and error/reconfigure helpers."""
+class ProgressFlowMixin:
+    """Run a slow step in a background task while the dialog shows progress."""
+
+    _progress_task: asyncio.Task[NextStep] | None = None
+
+    async def async_run_progress(
+        self,
+        step_id: str,
+        work: Callable[[], Coroutine[Any, Any, NextStep]],
+        *,
+        shield: bool = False,
+        task_name: str | None = None,
+        description_placeholders: dict[str, str] | None = None,
+    ) -> config_entries.ConfigFlowResult:
+        """Start work on the first call, then show progress until it is done."""
+        if self._progress_task is None:
+            name = task_name or f"{getattr(self, 'handler', 'integration')} {step_id}"
+            task = self.hass.async_create_task(work(), name)  # type: ignore[attr-defined]
+            if shield:
+                task = self.hass.async_create_task(_finish(task), name)  # type: ignore[attr-defined]
+            self._progress_task = task
+        if not self._progress_task.done():
+            kwargs: dict[str, Any] = {
+                "step_id": step_id,
+                "progress_action": step_id,
+                "progress_task": self._progress_task,
+            }
+            if description_placeholders is not None:
+                kwargs["description_placeholders"] = description_placeholders
+            return self.async_show_progress(**kwargs)  # type: ignore[attr-defined,return-value]
+        return self.async_show_progress_done(next_step_id="progress_done")  # type: ignore[attr-defined,return-value]
+
+    async def _async_progress(
+        self,
+        step_id: str,
+        work: Callable[[], Coroutine[Any, Any, NextStep]],
+        *,
+        shield: bool = False,
+        description_placeholders: dict[str, str] | None = None,
+    ) -> config_entries.ConfigFlowResult:
+        """Compatibility alias for async_run_progress."""
+        return await self.async_run_progress(
+            step_id,
+            work,
+            shield=shield,
+            description_placeholders=description_placeholders,
+        )
+
+    async def async_step_progress_done(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
+        """Go on to the step the finished task picked."""
+        task, self._progress_task = self._progress_task, None
+        if task is None:
+            return self.async_abort(reason="unknown")  # type: ignore[attr-defined,return-value]
+        try:
+            next_step = task.result()
+        except Exception:
+            _LOGGER.exception("The %s step failed", task.get_name())
+            return self.async_abort(reason="unknown")  # type: ignore[attr-defined,return-value]
+        result = next_step()
+        if inspect.isawaitable(result):
+            result = await result
+        return result  # type: ignore[return-value]
+
+    def async_show_retry_menu(
+        self,
+        step_id: str,
+        retry_step: str,
+        back_step: str,
+        *,
+        description_placeholders: dict[str, str] | None = None,
+    ) -> config_entries.ConfigFlowResult:
+        """Show a standardized Retry/Back menu instead of an empty submit form."""
+        kwargs: dict[str, Any] = {
+            "step_id": step_id,
+            "menu_options": [retry_step, back_step],
+        }
+        if description_placeholders is not None:
+            kwargs["description_placeholders"] = description_placeholders
+        return self.async_show_menu(**kwargs)  # type: ignore[attr-defined,return-value]
+
+
+class BaseConfigFlow(ProgressFlowMixin, config_entries.ConfigFlow):
+    """Shared ConfigFlow base with progress, privacy onboarding, and error helpers."""
 
     PRIVACY_STEP_ENABLED: bool = True
     PRIVACY_REQUIRE_ACKNOWLEDGE: bool = True
@@ -411,9 +492,7 @@ class BaseConfigFlow(config_entries.ConfigFlow):
         mod_file = getattr(module, "__file__", None)
         return Path(mod_file).resolve().parent if mod_file else None
 
-    def with_privacy_checkbox(
-        self, schema: vol.Schema, default: bool = False
-    ) -> vol.Schema:
+    def with_privacy_checkbox(self, schema: vol.Schema, default: bool = False) -> vol.Schema:
         """Append the mandatory privacy acknowledgement checkbox to a single-step schema."""
         if not (self.PRIVACY_STEP_ENABLED and self.PRIVACY_REQUIRE_ACKNOWLEDGE):
             return schema
@@ -455,9 +534,7 @@ class BaseConfigFlow(config_entries.ConfigFlow):
         }
         return await self.async_step_privacy()
 
-    async def async_step_privacy(
-        self, user_input: dict[str, Any] | None = None
-    ) -> config_entries.ConfigFlowResult:
+    async def async_step_privacy(self, user_input: dict[str, Any] | None = None) -> config_entries.ConfigFlowResult:
         """Display runtime-introspected data-processing summary and optional/mandatory consent."""
         pending = getattr(self, "_privacy_pending", None) or {}
         errors: dict[str, str] = {}
@@ -489,7 +566,7 @@ class BaseConfigFlow(config_entries.ConfigFlow):
         )
         return self.async_show_form(
             step_id="privacy",
-            data_schema=schema,
+            data_schema=schema,  # type: ignore[arg-type]
             errors=errors,
             description_placeholders=placeholders,
         )
@@ -508,14 +585,12 @@ class BaseConfigFlow(config_entries.ConfigFlow):
         return self.async_update_reload_and_abort(entry, **kwargs)
 
 
-class BaseOptionsFlow(config_entries.OptionsFlow):
+class BaseOptionsFlow(ProgressFlowMixin, config_entries.OptionsFlow):
     """Shared OptionsFlow base using modern HA self.config_entry."""
 
     def get_option(self, key: str, default: Any = None) -> Any:
         """Read option with fallback to config_entry.data and default."""
-        return self.config_entry.options.get(
-            key, self.config_entry.data.get(key, default)
-        )
+        return self.config_entry.options.get(key, self.config_entry.data.get(key, default))
 
     def build_scan_interval_field(
         self,

@@ -66,6 +66,9 @@
     "abort": {
       "already_configured": "This Foodsharing account is already configured.",
       "reauth_successful": "Re-authentication was successful."
+    },
+    "progress": {
+      "connecting": "Connecting and validating configuration..."
     }
   },
   "selector": {

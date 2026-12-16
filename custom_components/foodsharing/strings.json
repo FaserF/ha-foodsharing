@@ -66,6 +66,9 @@
       "account_not_activated": "This Foodsharing account is not activated yet. Please confirm the activation email first.",
       "rate_limited": "Too many login attempts. Please wait a few minutes and try again.",
       "privacy_required": "Please confirm the data processing notice to continue."
+    },
+    "progress": {
+      "connecting": "Connecting and validating configuration..."
     }
   },
   "selector": {
