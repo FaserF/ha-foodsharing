@@ -305,15 +305,11 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
             )
             raise ConfigEntryAuthFailed("Authentication failed during retry.") from err
         except (TimeoutError, aiohttp.ClientError) as err:
-            raise UpdateFailedUnreachable(
-                f"Foodsharing API unreachable ({type(err).__name__}): {err}"
-            ) from err
+            raise UpdateFailedUnreachable(f"Foodsharing API unreachable ({type(err).__name__}): {err}") from err
         except UpdateFailed:
             raise
         except Exception as err:
-            raise UpdateFailed(
-                f"Unexpected error communicating with API ({type(err).__name__}): {err}"
-            ) from err
+            raise UpdateFailed(f"Unexpected error communicating with API ({type(err).__name__}): {err}") from err
 
     async def _fetch_all_data(self) -> dict[str, Any]:
         """Fetch all data for all locations."""
@@ -703,7 +699,7 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
 
             self.unread_conversations = details
             return len(unread_conversations)
-        except AuthenticationFailed, UpdateFailed:
+        except (AuthenticationFailed, UpdateFailed):
             raise
         except Exception as e:
             _LOGGER.debug("Error fetching messages: %s", e)
@@ -748,7 +744,7 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                         return len(unread_bells)
                 elif response.status == 401:
                     raise AuthenticationFailed("Unauthorized access while fetching notifications.")
-        except AuthenticationFailed, UpdateFailed:
+        except (AuthenticationFailed, UpdateFailed):
             raise
         except Exception as e:
             _LOGGER.debug("Error fetching bells: %s", e)
@@ -958,7 +954,7 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
             try:
                 if haversine_km(lat, lon, float(m_lat), float(m_lon)) <= dist:
                     nearby.append(marker)
-            except TypeError, ValueError:
+            except (TypeError, ValueError):
                 continue
 
         # ponytail: cap the detail fan-out, a huge radius would otherwise issue
@@ -1024,7 +1020,7 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                         if isinstance(location, dict):
                             entry["latitude"] = location.get("lat", entry["latitude"])
                             entry["longitude"] = location.get("lon", entry["longitude"])
-        except AuthenticationFailed, UpdateFailed:
+        except (AuthenticationFailed, UpdateFailed):
             raise
         except Exception as e:
             _LOGGER.debug("Error fetching fairteiler %s: %s", fp_id, e)
@@ -1066,7 +1062,7 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                             "post": latest_post,
                         },
                     )
-        except AuthenticationFailed, UpdateFailed:
+        except (AuthenticationFailed, UpdateFailed):
             raise
         except Exception as e:
             _LOGGER.debug("Error fetching wall for fairteiler %s: %s", fp_id, e)
@@ -1092,7 +1088,7 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                         self._marker_cache[kind] = (now, data)
                         return data
                 _LOGGER.debug("Map markers %s returned status %s", kind, response.status)
-        except AuthenticationFailed, UpdateFailed:
+        except (AuthenticationFailed, UpdateFailed):
             raise
         except Exception as e:
             _LOGGER.debug("Error fetching %s markers: %s", kind, e)
@@ -1126,7 +1122,7 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                 else:
                     body = await response.text()
                     _LOGGER.error("Error fetching pickups: HTTP %s - %s", response.status, body)
-        except AuthenticationFailed, UpdateFailed:
+        except (AuthenticationFailed, UpdateFailed):
             raise
         except Exception as e:
             _LOGGER.error("Error fetching pickups: %s", e)
@@ -1151,7 +1147,7 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                     raise AuthenticationFailed("Unauthorized access while fetching own baskets.")
                 else:
                     _LOGGER.debug("Own baskets not accessible (status %s).", response.status)
-        except AuthenticationFailed, UpdateFailed:
+        except (AuthenticationFailed, UpdateFailed):
             raise
         except Exception as e:
             _LOGGER.debug("Error fetching own baskets: %s", e)
