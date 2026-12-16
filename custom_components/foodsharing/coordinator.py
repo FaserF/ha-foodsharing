@@ -16,7 +16,11 @@ from homeassistant.helpers.issue_registry import (
     async_create_issue,
     async_delete_issue,
 )
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.update_coordinator import (
+    DataUpdateCoordinator,
+    UpdateFailed,
+    UpdateFailedUnreachable,
+)
 from yarl import URL
 
 from .const import (
@@ -300,10 +304,16 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                 translation_placeholders={"email": self.email},
             )
             raise ConfigEntryAuthFailed("Authentication failed during retry.") from err
+        except (TimeoutError, aiohttp.ClientError) as err:
+            raise UpdateFailedUnreachable(
+                f"Foodsharing API unreachable ({type(err).__name__}): {err}"
+            ) from err
         except UpdateFailed:
             raise
         except Exception as err:
-            raise UpdateFailed(f"Unexpected error communicating with API: {err}") from err
+            raise UpdateFailed(
+                f"Unexpected error communicating with API ({type(err).__name__}): {err}"
+            ) from err
 
     async def _fetch_all_data(self) -> dict[str, Any]:
         """Fetch all data for all locations."""
