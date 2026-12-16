@@ -13,6 +13,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
+from .config_flow_base import BaseConfigFlow, BaseOptionsFlow
 from .const import (
     CONF_DISTANCE,
     CONF_DOMAIN,
@@ -233,7 +234,7 @@ def _location_to_dict(location: dict[str, Any]) -> dict[str, Any]:
     return {"latitude": lat, "longitude": lon, "distance": dist}
 
 
-class FoodsharingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: ignore[call-arg, misc]
+class FoodsharingConfigFlow(BaseConfigFlow, domain=DOMAIN):  # type: ignore[call-arg, misc]
     """Handle a config flow for Foodsharing."""
 
     VERSION = 5
@@ -468,7 +469,7 @@ class FoodsharingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: 
                 "Initialized new foodsharing entry for: %s",
                 mask_email(email),
             )
-            return self.async_create_entry(title=email, data=user_input)
+            return await self.async_finish_with_privacy(title=email, data=user_input)
         except Exception as err:
             _LOGGER.exception("Unexpected error in _async_finish_setup: %s", err)
             raise
@@ -482,7 +483,7 @@ class FoodsharingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: 
         return OptionsFlowHandler()
 
 
-class OptionsFlowHandler(config_entries.OptionsFlow):  # type: ignore[misc]
+class OptionsFlowHandler(BaseOptionsFlow):  # type: ignore[misc]
     """Handle an options flow"""
 
     def __init__(self) -> None:

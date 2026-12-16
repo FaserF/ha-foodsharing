@@ -44,6 +44,13 @@
         "data": {
           "password": "Password from your Foodsharing account"
         }
+      },
+      "privacy": {
+        "title": "Data Processing & Privacy",
+        "description": "**{integration_name}** — Transparency Summary:\n\n- **Data processed:** {data_scope}\n- **Destination:** {destination}\n- **Update frequency:** {frequency}\n- **Local storage:** {storage}",
+        "data": {
+          "privacy_accepted": "I understand and accept this data processing"
+        }
       }
     },
     "abort": {
@@ -57,7 +64,8 @@
       "2fa_required": "Authentication requires a second factor (2FA)",
       "unknown": "Unknown error",
       "account_not_activated": "This Foodsharing account is not activated yet. Please confirm the activation email first.",
-      "rate_limited": "Too many login attempts. Please wait a few minutes and try again."
+      "rate_limited": "Too many login attempts. Please wait a few minutes and try again.",
+      "privacy_required": "Please confirm the data processing notice to continue."
     }
   },
   "selector": {

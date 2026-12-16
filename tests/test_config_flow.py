@@ -52,6 +52,8 @@ async def test_config_flow_user_step_success(mock_session):
         # Submit add_location form
         result = await flow.async_step_add_location({"add_another": False})
 
+        if result.get("step_id") == "privacy":
+            result = await flow.async_step_privacy({"privacy_accepted": True})
         assert result["type"] == "create_entry"
         assert result["title"] == "test@example.com"
         assert result["data"][CONF_LATITUDE_FS] == 52.52
@@ -111,6 +113,8 @@ async def test_config_flow_2fa_required(mock_session):
 
         # Submit add_location form
         result = await flow.async_step_add_location({"add_another": False})
+        if result.get("step_id") == "privacy":
+            result = await flow.async_step_privacy({"privacy_accepted": True})
         assert result["type"] == "create_entry"
         assert CONF_EMAIL in result["data"]
 
@@ -158,6 +162,8 @@ async def test_config_flow_user_step_beta_success(mock_session):
         # Submit add_location form
         result = await flow.async_step_add_location({"add_another": False})
 
+        if result.get("step_id") == "privacy":
+            result = await flow.async_step_privacy({"privacy_accepted": True})
         assert result["type"] == "create_entry"
         # Verify that BETA endpoint was used
         from unittest.mock import ANY
