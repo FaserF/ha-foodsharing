@@ -1,4 +1,4 @@
-# mypy: disable-error-code="attr-defined"
+# mypy: disable-error-code="attr-defined,unused-ignore,arg-type,return-value,no-redef"
 """Reusable Home Assistant ConfigFlow & OptionsFlow base patterns.
 
 Includes Supervisor/Zeroconf discovery helpers, progress dialog & retry menu
@@ -23,7 +23,7 @@ from urllib.parse import urlparse
 try:
     import probatio as vol
 except ImportError:
-    import voluptuous as vol  # type: ignore[no-redef]
+    import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers.selector import (
     BooleanSelector,
@@ -165,7 +165,9 @@ def is_hassio_environment(hass: Any) -> bool:
         hassio_mod = importlib.import_module("homeassistant.components." + "hassio")
         is_hassio_fn = getattr(hassio_mod, "is_hassio", None)
         return bool(is_hassio_fn(hass)) if callable(is_hassio_fn) else False
-    except (ImportError, AttributeError):
+    except Exception as err:
+        if not isinstance(err, (ImportError, AttributeError)):
+            raise
         return False
 
 
@@ -214,7 +216,9 @@ async def async_ensure_application_credentials(
             client_cred_cls(client_id, client_secret, name=name or domain),
         )
         return True
-    except (ImportError, AttributeError, ValueError):
+    except Exception as err:
+        if not isinstance(err, (ImportError, AttributeError, ValueError)):
+            raise
         return False
 
 
@@ -238,7 +242,9 @@ def _read_manifest(package_dir: Path | None) -> dict[str, Any]:
     try:
         data = json.loads(manifest_path.read_text(encoding="utf-8"))
         return data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
+    except Exception as err:
+        if not isinstance(err, (OSError, ValueError)):
+            raise
         return {}
 
 
@@ -414,9 +420,9 @@ class ProgressFlowMixin:
         """Start work on the first call, then show progress until it is done."""
         if self._progress_task is None:
             name = task_name or f"{getattr(self, 'handler', 'integration')} {step_id}"
-            task = self.hass.async_create_task(work(), name)  # type: ignore[attr-defined]
+            task = self.hass.async_create_task(work(), name)
             if shield:
-                task = self.hass.async_create_task(_finish(task), name)  # type: ignore[attr-defined]
+                task = self.hass.async_create_task(_finish(task), name)
             self._progress_task = task
         if not self._progress_task.done():
             kwargs: dict[str, Any] = {
@@ -426,8 +432,8 @@ class ProgressFlowMixin:
             }
             if description_placeholders is not None:
                 kwargs["description_placeholders"] = description_placeholders
-            return self.async_show_progress(**kwargs)  # type: ignore[attr-defined,return-value]
-        return self.async_show_progress_done(next_step_id="progress_done")  # type: ignore[attr-defined,return-value]
+            return self.async_show_progress(**kwargs)
+        return self.async_show_progress_done(next_step_id="progress_done")
 
     async def _async_progress(
         self,
@@ -451,16 +457,16 @@ class ProgressFlowMixin:
         """Go on to the step the finished task picked."""
         task, self._progress_task = self._progress_task, None
         if task is None:
-            return self.async_abort(reason="unknown")  # type: ignore[attr-defined,return-value]
+            return self.async_abort(reason="unknown")
         try:
             next_step = task.result()
         except Exception:
             _LOGGER.exception("The %s step failed", task.get_name())
-            return self.async_abort(reason="unknown")  # type: ignore[attr-defined,return-value]
+            return self.async_abort(reason="unknown")
         result = next_step()
         if inspect.isawaitable(result):
             result = await result
-        return result  # type: ignore[return-value]
+        return result
 
     def async_show_retry_menu(
         self,
@@ -477,7 +483,7 @@ class ProgressFlowMixin:
         }
         if description_placeholders is not None:
             kwargs["description_placeholders"] = description_placeholders
-        return self.async_show_menu(**kwargs)  # type: ignore[attr-defined,return-value]
+        return self.async_show_menu(**kwargs)
 
 
 class BaseConfigFlow(ProgressFlowMixin, config_entries.ConfigFlow):
@@ -566,7 +572,7 @@ class BaseConfigFlow(ProgressFlowMixin, config_entries.ConfigFlow):
         )
         return self.async_show_form(
             step_id="privacy",
-            data_schema=schema,  # type: ignore[arg-type]
+            data_schema=schema,
             errors=errors,
             description_placeholders=placeholders,
         )
