@@ -57,7 +57,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
                 if basket_uid in seen_basket_ids:
                     continue
                 seen_basket_ids.add(basket_uid)
-                basket_key = f"{idx}_basket_{raw_id}"
+                basket_key = f"basket_{raw_id}"
                 current_ids.add(basket_key)
 
                 if basket_key not in active_entities:
@@ -169,7 +169,7 @@ class FoodsharingBasketGeoLocation(CoordinatorEntity[FoodsharingCoordinator], Ge
         try:
             self._attr_latitude = float(basket["latitude"])
             self._attr_longitude = float(basket["longitude"])
-        except (ValueError, TypeError, KeyError):
+        except ValueError, TypeError, KeyError:
             self._attr_latitude = None  # type: ignore[assignment]
             self._attr_longitude = None  # type: ignore[assignment]
 
@@ -272,7 +272,7 @@ class FoodsharingFairteilerGeoLocation(CoordinatorEntity[FoodsharingCoordinator]
         try:
             self._attr_latitude = float(fp["latitude"])
             self._attr_longitude = float(fp["longitude"])
-        except (ValueError, TypeError, KeyError):
+        except ValueError, TypeError, KeyError:
             self._attr_latitude = None  # type: ignore[assignment]
             self._attr_longitude = None  # type: ignore[assignment]
 
