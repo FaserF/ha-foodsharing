@@ -21,7 +21,6 @@ TO_REDACT = {
 ISSUE_KEYS_TO_REDACT = {"email"}
 
 
-
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
     """Return diagnostics for a config entry."""
     entry_data = hass.data.get(DOMAIN, {}).get(entry.entry_id, {})
