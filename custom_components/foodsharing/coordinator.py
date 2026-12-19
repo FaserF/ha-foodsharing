@@ -280,7 +280,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
     async def _async_update_data(self) -> dict[str, Any]:
         """Fetch data from API endpoint."""
         try:
-            return await self._fetch_all_data()
+            data = await self._fetch_all_data()
+            async_delete_issue(self.hass, DOMAIN, f"auth_failed_{self.email}")
+            return data
         except AuthenticationFailed as err:
             _LOGGER.warning("AuthenticationFailed: %s, attempting re-login.", err)
             login_res = await self.login()
@@ -463,7 +465,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
         try:
             async with asyncio.timeout(30):
                 # 1. Check if we already have a session BEFORE hitting /login
-                # We try up to 3 times with increasing delay to handle startup network lag
+                # Only clear cookies on an explicit 401 from /api/users/current;
+                # never wipe a valid rememberMe session on transient 5xx/429/403/network errors.
+                last_check_status: int | None = None
                 for attempt in range(3):
                     try:
                         current_url = f"{self.base_url}/api/users/current"
@@ -479,6 +483,7 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                             headers=auth_headers,
                             timeout=aiohttp.ClientTimeout(total=10),
                         ) as current_resp:
+                            last_check_status = current_resp.status
                             _LOGGER.debug("Session check status: %s", current_resp.status)
                             if current_resp.status == 200:
                                 current_data = await current_resp.json()
@@ -490,11 +495,14 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                                     self.user_id = str(current_data["id"])
                                     await self.async_save_session()
                                     return True
+                            elif current_resp.status == 401:
+                                _LOGGER.debug("Session check returned 401; cookie is expired/invalid.")
+                                break
                             else:
                                 if attempt < 2:
                                     wait_time = (attempt + 1) * 3
                                     _LOGGER.debug(
-                                        "Session check failed (status %s), jar has %d cookies. Retrying in %ds...",
+                                        "Session check transient status %s, jar has %d cookies. Retrying in %ds...",
                                         current_resp.status,
                                         len(list(self.session.cookie_jar)),
                                         wait_time,
@@ -507,14 +515,18 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                             await asyncio.sleep((attempt + 1) * 3)
                             continue
 
-                # 2. If session check failed but we have cookies, they might be stale.
-                # Clear them and try fresh login instead of aborting to prevent loops.
-                # Loops are prevented by the fact that if this fresh login requires 2FA,
-                # we return '2fa_required' which triggers the HA UI flow.
+                # 2. Only clear existing session cookies when the backend explicitly rejected them (401).
+                # Transient errors (5xx/429/403/timeout) must NOT destroy a valid rememberMe session.
                 has_session_cookie = any(c.key == SESSION_COOKIE for c in self.session.cookie_jar)
-                if has_session_cookie:
+                if has_session_cookie and last_check_status != 401:
+                    _LOGGER.warning(
+                        "Session validation inconclusive (status=%s); preserving existing cookies to avoid unnecessary re-login/2FA.",
+                        last_check_status,
+                    )
+                    return False
+                if has_session_cookie and last_check_status == 401:
                     _LOGGER.debug(
-                        "Session cookie (%s) present but validation failed. "
+                        "Session cookie (%s) rejected with 401. "
                         "Clearing stale cookies and attempting fresh login.",
                         SESSION_COOKIE,
                     )
