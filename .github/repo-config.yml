@@ -1,0 +1,44 @@
+type: ha-integration
+ha_integration:
+  domain: foodsharing
+  categories:
+  - productivity_information.shopping_groceries
+  - local_services
+profile: full
+openhands:
+  enabled: true
+  auto_triage: true
+  interactive_commands: true
+code_review:
+  enabled: true
+releases:
+  enabled: true
+permissions:
+  allow_collaborators: true
+  public_actions:
+  - review
+  - help
+  restricted_actions:
+  - resolve
+  - autofix
+  - pause
+  min_ha_version: 2026.9.0
+deprecated: false
+pages:
+  enabled: true
+sponsors:
+  enabled: true
+  github: FaserF
+  paypal: FaserF
+readme:
+  managed: true
+  owner: FaserF
+  repo_name: ha-foodsharing
+  title: Foodsharing
+  tagline: Homeassistant Integration for foodsharing.de
+  docs_url: https://faserf.github.io/ha-foodsharing/
+  banner:
+    mode: capsule
+  quick_links: true
+  show_support: true
+  show_agent_commands: true
