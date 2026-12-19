@@ -19,7 +19,6 @@ from homeassistant.helpers.issue_registry import (
 from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
     UpdateFailed,
-    UpdateFailedUnreachable,
 )
 from yarl import URL
 
@@ -307,7 +306,7 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
             )
             raise ConfigEntryAuthFailed("Authentication failed during retry.") from err
         except (TimeoutError, aiohttp.ClientError) as err:
-            raise UpdateFailedUnreachable(f"Foodsharing API unreachable ({type(err).__name__}): {err}") from err
+            raise UpdateFailed(f"Foodsharing API unreachable ({type(err).__name__}): {err}") from err
         except UpdateFailed:
             raise
         except Exception as err:
