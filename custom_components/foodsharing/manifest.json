@@ -16,9 +16,7 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/faserf/ha-foodsharing/issues",
   "quality_scale": "platinum",
-  "requirements": [
-    "faserf-ha-templates@https://github.com/FaserF/repo-template/releases/download/v2.4.0/faserf_ha_templates-2.4.0-py3-none-any.whl"
-  ],
+  "requirements": [],
   "version": "2026.8.1-dev0",
   "dependencies": [
     "http",
