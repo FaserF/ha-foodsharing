@@ -24,13 +24,44 @@ try:
     import probatio as vol
 except ImportError:
     import voluptuous as vol
-from homeassistant import config_entries
-from homeassistant.helpers.selector import (
-    BooleanSelector,
-    NumberSelector,
-    NumberSelectorConfig,
-    NumberSelectorMode,
-)
+try:
+    from homeassistant import config_entries
+    from homeassistant.helpers.selector import (
+        BooleanSelector,
+        NumberSelector,
+        NumberSelectorConfig,
+        NumberSelectorMode,
+    )
+except ImportError:  # Standalone / test environments without Home Assistant installed
+
+    class _FallbackConfigFlow:
+        def __init_subclass__(cls, **kwargs: Any) -> None:
+            pass
+
+    class _FallbackOptionsFlow:
+        config_entry: Any = None
+
+    class _FallbackConfigEntries:
+        ConfigFlow = _FallbackConfigFlow
+        OptionsFlow = _FallbackOptionsFlow
+        ConfigFlowResult = dict
+        SOURCE_IMPORT = "import"
+
+    class _FallbackSelector:
+        def __init__(self, config: Any = None) -> None:
+            self.config = config
+
+        def __call__(self, value: Any) -> Any:
+            return value
+
+    class _FallbackNumberSelectorMode:
+        BOX = "box"
+
+    config_entries = _FallbackConfigEntries()  # type: ignore[assignment,misc]
+    BooleanSelector = _FallbackSelector  # type: ignore[assignment,misc]
+    NumberSelector = _FallbackSelector  # type: ignore[assignment,misc]
+    NumberSelectorConfig = dict  # type: ignore[assignment,misc]
+    NumberSelectorMode = _FallbackNumberSelectorMode  # type: ignore[assignment,misc]
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -50,7 +81,9 @@ _URL_RE = re.compile(r"https?://[^\s\"'<>`]+")
 _TIMEDELTA_RE = re.compile(
     r"(?:DEFAULT_SCAN_INTERVAL|SCAN_INTERVAL)\s*=\s*timedelta\(\s*(seconds|minutes|hours)\s*=\s*(\d+)"
 )
-_INT_INTERVAL_RE = re.compile(r"(?:DEFAULT_SCAN_INTERVAL|DEFAULT_UPDATE_INTERVAL|SCAN_INTERVAL)\s*[:=][^0-9\n]*(\d+)")
+_INT_INTERVAL_RE = re.compile(
+    r"(?:DEFAULT_SCAN_INTERVAL|DEFAULT_UPDATE_INTERVAL|SCAN_INTERVAL)\s*[:=][^0-9\n]*(\d+)"
+)
 _REDACT_RE = re.compile(r"(?:ISSUE_KEYS_TO_REDACT|TO_REDACT)\s*[=:]")
 
 _IGNORED_HOST_SUBSTRINGS = (
@@ -118,7 +151,9 @@ PRIVACY_TRANSLATIONS: dict[str, dict[str, Any]] = {
 }
 
 
-async def probe_candidate_hosts(candidates: list[str], port: int, timeout: float = 0.3) -> str | None:
+async def probe_candidate_hosts(
+    candidates: list[str], port: int, timeout: float = 0.3
+) -> str | None:
     """Probe a prioritized list of candidate hostnames and return the first reachable host."""
     for candidate in candidates:
         try:
@@ -188,7 +223,9 @@ def discover_companion_entries(
     for domain, fields in targets.items():
         for entry in hass.config_entries.async_entries(domain):
             merged = {**entry.data, **entry.options}
-            extracted = {f: merged.get(f) for f in fields if merged.get(f) not in (None, "")}
+            extracted = {
+                f: merged.get(f) for f in fields if merged.get(f) not in (None, "")
+            }
             if extracted:
                 found[domain] = extracted
                 break
@@ -206,7 +243,9 @@ async def async_ensure_application_credentials(
     if hass is None or not client_id or not client_secret:
         return False
     try:
-        app_creds_mod = importlib.import_module("homeassistant.components." + "application_credentials")
+        app_creds_mod = importlib.import_module(
+            "homeassistant.components." + "application_credentials"
+        )
         client_cred_cls = app_creds_mod.ClientCredential
         import_fn = app_creds_mod.async_import_client_credential
 
@@ -225,9 +264,20 @@ async def async_ensure_application_credentials(
 def map_connection_error(exc: Exception) -> str:
     """Map common network/auth exceptions to standard HA config_flow error keys."""
     msg = str(exc).lower()
-    if "401" in msg or "403" in msg or "unauthorized" in msg or "invalid_auth" in msg or "authentication" in msg:
+    if (
+        "401" in msg
+        or "403" in msg
+        or "unauthorized" in msg
+        or "invalid_auth" in msg
+        or "authentication" in msg
+    ):
         return "invalid_auth"
-    if isinstance(exc, (TimeoutError, OSError)) or "timeout" in msg or "connect" in msg or "unreachable" in msg:
+    if (
+        isinstance(exc, (TimeoutError, OSError))
+        or "timeout" in msg
+        or "connect" in msg
+        or "unreachable" in msg
+    ):
         return "cannot_connect"
     return "unknown"
 
@@ -271,7 +321,10 @@ def _extract_destinations(
     """Determine truthful data destination string from entry_data, code, and iot_class."""
     hosts: list[str] = []
     for key, val in entry_data.items():
-        if isinstance(val, str) and any(tok in key.lower() for tok in ("url", "host", "endpoint", "server", "issuer")):
+        if isinstance(val, str) and any(
+            tok in key.lower()
+            for tok in ("url", "host", "endpoint", "server", "issuer")
+        ):
             host = _extract_host(val)
             if host and host not in hosts:
                 hosts.append(host)
@@ -371,11 +424,17 @@ def _extract_storage(package_dir: Path | None) -> str:
         diag_path = package_dir / "diagnostics.py"
         if diag_path.is_file():
             try:
-                has_redaction = bool(_REDACT_RE.search(diag_path.read_text(encoding="utf-8", errors="ignore")))
+                has_redaction = bool(
+                    _REDACT_RE.search(
+                        diag_path.read_text(encoding="utf-8", errors="ignore")
+                    )
+                )
             except OSError:
                 has_redaction = False
     if has_redaction:
-        return "Home Assistant config entry only; sensitive fields redacted in diagnostics"
+        return (
+            "Home Assistant config entry only; sensitive fields redacted in diagnostics"
+        )
     return "Home Assistant config entry only (no third-party telemetry)"
 
 
@@ -498,7 +557,9 @@ class BaseConfigFlow(ProgressFlowMixin, config_entries.ConfigFlow):
         mod_file = getattr(module, "__file__", None)
         return Path(mod_file).resolve().parent if mod_file else None
 
-    def with_privacy_checkbox(self, schema: vol.Schema, default: bool = False) -> vol.Schema:
+    def with_privacy_checkbox(
+        self, schema: vol.Schema, default: bool = False
+    ) -> vol.Schema:
         """Append the mandatory privacy acknowledgement checkbox to a single-step schema."""
         if not (self.PRIVACY_STEP_ENABLED and self.PRIVACY_REQUIRE_ACKNOWLEDGE):
             return schema
@@ -540,7 +601,9 @@ class BaseConfigFlow(ProgressFlowMixin, config_entries.ConfigFlow):
         }
         return await self.async_step_privacy()
 
-    async def async_step_privacy(self, user_input: dict[str, Any] | None = None) -> config_entries.ConfigFlowResult:
+    async def async_step_privacy(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
         """Display runtime-introspected data-processing summary and optional/mandatory consent."""
         pending = getattr(self, "_privacy_pending", None) or {}
         errors: dict[str, str] = {}
@@ -566,7 +629,9 @@ class BaseConfigFlow(ProgressFlowMixin, config_entries.ConfigFlow):
             data_scope=pending.get("data_scope"),
         )
         schema = (
-            vol.Schema({vol.Required(CONF_PRIVACY_ACCEPTED, default=False): BooleanSelector()})
+            vol.Schema(
+                {vol.Required(CONF_PRIVACY_ACCEPTED, default=False): BooleanSelector()}
+            )
             if self.PRIVACY_REQUIRE_ACKNOWLEDGE
             else vol.Schema({})
         )
@@ -596,7 +661,9 @@ class BaseOptionsFlow(ProgressFlowMixin, config_entries.OptionsFlow):
 
     def get_option(self, key: str, default: Any = None) -> Any:
         """Read option with fallback to config_entry.data and default."""
-        return self.config_entry.options.get(key, self.config_entry.data.get(key, default))
+        return self.config_entry.options.get(
+            key, self.config_entry.data.get(key, default)
+        )
 
     def build_scan_interval_field(
         self,
@@ -618,3 +685,89 @@ class BaseOptionsFlow(ProgressFlowMixin, config_entries.OptionsFlow):
                 )
             ),
         )
+
+    def build_runtime_tuning_schema(
+        self,
+        *,
+        default_scan_interval: int = 300,
+        min_scan_interval: int = 30,
+        max_scan_interval: int = 86400,
+        default_request_timeout: float = 15.0,
+        default_startup_timeout: float = 8.0,
+        default_max_backoff: int = 300,
+        include_scan_interval: bool = True,
+    ) -> dict[Any, Any]:
+        """Return reusable OptionsFlow schema fields for flexible timeout/backoff/polling tuning."""
+        fields: dict[Any, Any] = {}
+        if include_scan_interval:
+            k, v = self.build_scan_interval_field(
+                default=default_scan_interval,
+                min_val=min_scan_interval,
+                max_val=max_scan_interval,
+            )
+            fields[k] = v
+        fields[
+            vol.Optional(
+                "request_timeout",
+                default=float(
+                    self.get_option("request_timeout", default_request_timeout)
+                ),
+            )
+        ] = NumberSelector(
+            NumberSelectorConfig(min=1, max=120, step=1, mode=NumberSelectorMode.BOX)
+        )
+        fields[
+            vol.Optional(
+                "startup_timeout",
+                default=float(
+                    self.get_option("startup_timeout", default_startup_timeout)
+                ),
+            )
+        ] = NumberSelector(
+            NumberSelectorConfig(min=1, max=60, step=1, mode=NumberSelectorMode.BOX)
+        )
+        fields[
+            vol.Optional(
+                "max_backoff",
+                default=int(self.get_option("max_backoff", default_max_backoff)),
+            )
+        ] = NumberSelector(
+            NumberSelectorConfig(
+                min=30, max=86400, step=30, mode=NumberSelectorMode.BOX
+            )
+        )
+        return fields
+
+    def build_entity_hygiene_schema(
+        self,
+        *,
+        include_pruning: bool = False,
+        default_ttl_hours: float = 24.0,
+    ) -> dict[Any, Any]:
+        """Return reusable OptionsFlow schema fields for attribute hygiene & stale entity pruning."""
+        fields: dict[Any, Any] = {
+            vol.Optional(
+                "keep_empty_attributes",
+                default=bool(self.get_option("keep_empty_attributes", False)),
+            ): BooleanSelector(),
+        }
+        if include_pruning:
+            fields[
+                vol.Optional(
+                    "prune_stale_entities",
+                    default=bool(self.get_option("prune_stale_entities", True)),
+                )
+            ] = BooleanSelector()
+            fields[
+                vol.Optional(
+                    "stale_entity_ttl_hours",
+                    default=float(
+                        self.get_option("stale_entity_ttl_hours", default_ttl_hours)
+                    ),
+                )
+            ] = NumberSelector(
+                NumberSelectorConfig(
+                    min=0, max=720, step=1, mode=NumberSelectorMode.BOX
+                )
+            )
+        return fields

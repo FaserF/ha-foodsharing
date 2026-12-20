@@ -74,22 +74,6 @@ A comprehensive [Home Assistant](https://www.home-assistant.io/) custom integrat
 
 ---
 
-## ❤️ Support This Project
-
-> I maintain this integration in my **free time alongside my regular job** — bug hunting, new features, testing on real devices. Test hardware costs money, and every donation helps me stay independent and dedicate more time to open-source work.
->
-> **This project is and will always remain 100% free.** There are no "Premium Upgrades", paid features, or subscriptions. Every feature is available to everyone.
->
-> Donations are completely voluntary — but the more support I receive, the less I depend on other income sources and the more time I can realistically invest into these projects. 💪
-
-<div align="center">
-
-[![GitHub Sponsors](https://img.shields.io/badge/Sponsor%20on-GitHub-%23EA4AAA?style=for-the-badge&logo=github-sponsors&logoColor=white)](https://github.com/sponsors/FaserF)&nbsp;&nbsp;
-
-</div>
-
----
-
 ## 🔌 Recommended Hardware & Ecosystem Links
 
 | Device / Service | Integration Use Case | Link |
@@ -100,28 +84,6 @@ A comprehensive [Home Assistant](https://www.home-assistant.io/) custom integrat
 ---
 
 <!-- ha-marketplace:exclude-start -->
-## Installation 🛠️
-
-### 1. Using Home Assistant Marketplace (fka HACS) (Recommended)
-
-This integration is available in the **Home Assistant Marketplace (fka HACS) Default Repository**.
-
-1. Open Marketplace.
-2. Search for **"Foodsharing"**.
-3. Click **Download**.
-4. Restart Home Assistant.
-
-
-### 2. Manual Installation
-
-1. Download the latest [Release](https://github.com/FaserF/ha-foodsharing/releases/latest).
-2. Extract the ZIP file.
-3. Copy the `foodsharing` folder to `<config>/custom_components/`.
-4. Restart Home Assistant.
-
----
-<!-- ha-marketplace:exclude-end -->
-
 ## Configuration ⚙️
 
 1. Go to **Settings** → **Devices & Services**.
@@ -551,7 +513,7 @@ A huge thanks to the great IT Team from [Foodsharing](https://devdocs.foodsharin
 
 </div>
 
-More sponsorship options: [https://fabiseitz.de/sponsor.html](https://fabiseitz.de/sponsor.html)
+More sponsorship options: [https://github.com/sponsors/FaserF](https://github.com/sponsors/FaserF)
 <!-- readme:support-end -->
 
 <!-- readme:footer-start -->
