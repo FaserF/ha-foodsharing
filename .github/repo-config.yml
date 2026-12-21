@@ -26,6 +26,9 @@ permissions:
 deprecated: false
 pages:
   enabled: true
+frontend:
+  enabled: true
+  mode: ha-panel
 sponsors:
   enabled: true
   github: FaserF

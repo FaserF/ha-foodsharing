@@ -134,7 +134,9 @@ async def test_overlapping_locations_deduplicate_baskets(
             {"latitude": 51.01, "longitude": 11.01},
         ],
     }
-    hass.data.setdefault("foodsharing", {})[entry.entry_id] = {"coordinator": coordinator}
+    hass.data.setdefault("foodsharing", {})[entry.entry_id] = {
+        "coordinator": coordinator
+    }
 
     added_entities = []
     await async_setup_entry(hass, entry, added_entities.extend)

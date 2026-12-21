@@ -34,11 +34,15 @@ async def test_food_share_points_filtered_by_radius(mock_session):
             {"id": 3, "name": "Broken", "lat": None, "lon": None},
         ]
     )
-    detail = _response(json_data={"description": "d", "address": {"street": "S", "city": "C"}})
+    detail = _response(
+        json_data={"description": "d", "address": {"street": "S", "city": "C"}}
+    )
     wall = _response(json_data={"posts": [{"id": 7, "body": "hi"}]})
     mock_session.get.return_value.__aenter__.side_effect = [detail, wall]
 
-    points = await coordinator.fetch_food_share_points_for_location(53.913795, 10.741268, 5)
+    points = await coordinator.fetch_food_share_points_for_location(
+        53.913795, 10.741268, 5
+    )
 
     assert [p["id"] for p in points] == [1]
     assert points[0]["latitude"] == 53.914
@@ -50,7 +54,9 @@ async def test_food_share_points_filtered_by_radius(mock_session):
 async def test_basket_coordinates_come_from_markers(mock_session):
     """/api/baskets/nearby has no coordinates, the map markers provide them."""
     coordinator = _coordinator(mock_session)
-    coordinator._fetch_markers = AsyncMock(return_value=[{"id": 42, "lat": 53.5, "lon": 10.1}])
+    coordinator._fetch_markers = AsyncMock(
+        return_value=[{"id": 42, "lat": 53.5, "lon": 10.1}]
+    )
 
     baskets = await coordinator._add_basket_coordinates(
         [{"id": 42, "description": "x"}, {"id": 99, "description": "unknown"}]
@@ -100,7 +106,11 @@ async def test_buddies_are_unwrapped(mock_session):
     """The buddy list is wrapped in a dict alongside pending requests."""
     coordinator = _coordinator(mock_session)
     mock_session.get.return_value.__aenter__.return_value = _response(
-        json_data={"buddies": [{"id": 1}, {"id": 2}], "myRequests": [{"id": 3}], "requestsToMe": []}
+        json_data={
+            "buddies": [{"id": 1}, {"id": 2}],
+            "myRequests": [{"id": 3}],
+            "requestsToMe": [],
+        }
     )
 
     assert len(await coordinator.fetch_buddies()) == 2
@@ -111,7 +121,11 @@ async def test_user_statistics_come_from_profile_details(mock_session):
     """There is no stats endpoint; the numbers live in the profile details."""
     coordinator = _coordinator(mock_session)
     mock_session.get.return_value.__aenter__.return_value = _response(
-        json_data={"id": 602086, "regionId": 92, "stats": {"weight": 4706.0, "count": 444}}
+        json_data={
+            "id": 602086,
+            "regionId": 92,
+            "stats": {"weight": 4706.0, "count": 444},
+        }
     )
 
     stats = await coordinator.fetch_user_statistics()
@@ -177,7 +191,13 @@ async def test_long_message_bodies_are_truncated(mock_session):
     coordinator = _coordinator(mock_session)
     mock_session.get.return_value.__aenter__.return_value = _response(
         json_data={
-            "conversations": [{"id": 1, "unreadMessages": 1, "lastMessage": {"id": 1, "body": "x" * 900}}],
+            "conversations": [
+                {
+                    "id": 1,
+                    "unreadMessages": 1,
+                    "lastMessage": {"id": 1, "body": "x" * 900},
+                }
+            ],
             "profiles": [],
         }
     )
@@ -200,7 +220,11 @@ async def test_bell_content_is_kept_with_absolute_url(mock_session):
                 "key": "store_wall_post.many",
                 "title": "store_wall_post_title",
                 "href": "/store/45835",
-                "payload": {"name": "Fairteiler Kuecknitz", "user": "Patrick", "count": 5},
+                "payload": {
+                    "name": "Fairteiler Kuecknitz",
+                    "user": "Patrick",
+                    "count": 5,
+                },
                 "createdAt": "2026-09-15T19:46:18Z",
                 "icon": "fas fa-thumbtack",
             },

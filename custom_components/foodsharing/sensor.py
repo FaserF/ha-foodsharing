@@ -25,9 +25,13 @@ from .helpers import get_account_device_id, get_locations_from_entry
 _LOGGER = logging.getLogger(__name__)
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
+async def async_setup_entry(
+    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
+) -> None:
     """Setup sensors from a config entry created in the integrations UI."""
-    coordinator: FoodsharingCoordinator = hass.data[DOMAIN][entry.entry_id]["coordinator"]
+    coordinator: FoodsharingCoordinator = hass.data[DOMAIN][entry.entry_id][
+        "coordinator"
+    ]
     email = hass.data[DOMAIN][entry.entry_id]["email"]
 
     # Device and Entity Registry Cleanup
@@ -49,18 +53,27 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
 
     # 2. Cleanup orphaned location devices
     locations = get_locations_from_entry(entry)
-    current_loc_idents = {f"{email}_{loc['latitude']}_{loc['longitude']}" for loc in locations}
+    current_loc_idents = {
+        f"{email}_{loc['latitude']}_{loc['longitude']}" for loc in locations
+    }
     devices = dr.async_entries_for_config_entry(device_reg, entry.entry_id)
     for device in devices:
         for ident in device.identifiers:
-            if ident[0] == DOMAIN and ident[1].startswith(f"{email}_") and ident[1] not in current_loc_idents:
+            if (
+                ident[0] == DOMAIN
+                and ident[1].startswith(f"{email}_")
+                and ident[1] not in current_loc_idents
+            ):
                 _LOGGER.debug("Removing orphaned location device: %s", ident[1])
                 device_reg.async_remove_device(device.id)
                 break
 
     # 3. Cleanup orphaned entities (old indexes or old unique_ids)
-    current_prefixes = [f"Foodsharing-Baskets-{entry.entry_id}-{idx}" for idx in range(len(locations))] + [
-        f"Foodsharing-Fairteiler-{entry.entry_id}-{idx}" for idx in range(len(locations))
+    current_prefixes = [
+        f"Foodsharing-Baskets-{entry.entry_id}-{idx}" for idx in range(len(locations))
+    ] + [
+        f"Foodsharing-Fairteiler-{entry.entry_id}-{idx}"
+        for idx in range(len(locations))
     ]
     old_orphans = ["foodsharing_global_statistics"]
 
@@ -142,7 +155,9 @@ class FoodsharingSensor(CoordinatorEntity[FoodsharingCoordinator], SensorEntity)
         email = coordinator.email
         loc_identifiers = {(DOMAIN, f"{email}_{lat}_{lon}")}
         loc_name = f"Location ({lat}, {lon})"
-        if (parent_id := get_account_device_id(coordinator.hass, entry, email)) is not None:
+        if (
+            parent_id := get_account_device_id(coordinator.hass, entry, email)
+        ) is not None:
             self._attr_device_info = ChildDeviceInfo(
                 identifiers=loc_identifiers,
                 name=loc_name,
@@ -157,7 +172,9 @@ class FoodsharingSensor(CoordinatorEntity[FoodsharingCoordinator], SensorEntity)
     def _get_loc_data(self) -> dict[str, Any]:
         """Return coordinator location data for this sensor's location slot."""
         if self.coordinator.data:
-            entry_locs: list[dict[str, Any]] = self.coordinator.data.get("locations", {}).get(self.entry_id, [])
+            entry_locs: list[dict[str, Any]] = self.coordinator.data.get(
+                "locations", {}
+            ).get(self.entry_id, [])
             if self.loc_idx < len(entry_locs):
                 return entry_locs[self.loc_idx]
         return {}
@@ -184,7 +201,9 @@ class FoodsharingSensor(CoordinatorEntity[FoodsharingCoordinator], SensorEntity)
         }
 
 
-class FoodsharingFairteilerSensor(CoordinatorEntity[FoodsharingCoordinator], SensorEntity):  # type: ignore[misc]
+class FoodsharingFairteilerSensor(
+    CoordinatorEntity[FoodsharingCoordinator], SensorEntity
+):  # type: ignore[misc]
     """Represents public Fairteiler in a location."""
 
     def __init__(
@@ -212,7 +231,9 @@ class FoodsharingFairteilerSensor(CoordinatorEntity[FoodsharingCoordinator], Sen
         email = coordinator.email
         loc_identifiers = {(DOMAIN, f"{email}_{lat}_{lon}")}
         loc_name = f"Location ({lat}, {lon})"
-        if (parent_id := get_account_device_id(coordinator.hass, entry, email)) is not None:
+        if (
+            parent_id := get_account_device_id(coordinator.hass, entry, email)
+        ) is not None:
             self._attr_device_info = ChildDeviceInfo(
                 identifiers=loc_identifiers,
                 name=loc_name,
@@ -227,7 +248,9 @@ class FoodsharingFairteilerSensor(CoordinatorEntity[FoodsharingCoordinator], Sen
     def _get_loc_data(self) -> dict[str, Any]:
         """Return coordinator location data for this sensor's location slot."""
         if self.coordinator.data:
-            entry_locs: list[dict[str, Any]] = self.coordinator.data.get("locations", {}).get(self.entry_id, [])
+            entry_locs: list[dict[str, Any]] = self.coordinator.data.get(
+                "locations", {}
+            ).get(self.entry_id, [])
             if self.loc_idx < len(entry_locs):
                 return entry_locs[self.loc_idx]
         return {}
@@ -251,7 +274,9 @@ class FoodsharingFairteilerSensor(CoordinatorEntity[FoodsharingCoordinator], Sen
         }
 
 
-class FoodsharingMessagesSensor(CoordinatorEntity[FoodsharingCoordinator], SensorEntity):  # type: ignore[misc]
+class FoodsharingMessagesSensor(
+    CoordinatorEntity[FoodsharingCoordinator], SensorEntity
+):  # type: ignore[misc]
     """Represents unread messages on Foodsharing."""
 
     def __init__(self, coordinator: FoodsharingCoordinator, email: str) -> None:
@@ -371,7 +396,9 @@ class FoodsharingPickupsSensor(CoordinatorEntity[FoodsharingCoordinator], Sensor
         return {}
 
 
-class FoodsharingGlobalStatsSensor(CoordinatorEntity[FoodsharingCoordinator], SensorEntity):  # type: ignore[misc]
+class FoodsharingGlobalStatsSensor(
+    CoordinatorEntity[FoodsharingCoordinator], SensorEntity
+):  # type: ignore[misc]
     """Represents global Foodsharing.de statistics."""
 
     _attr_has_entity_name = True
@@ -415,7 +442,9 @@ class FoodsharingGlobalStatsSensor(CoordinatorEntity[FoodsharingCoordinator], Se
         }
 
 
-class FoodsharingUserStatsSensor(CoordinatorEntity[FoodsharingCoordinator], SensorEntity):  # type: ignore[misc]
+class FoodsharingUserStatsSensor(
+    CoordinatorEntity[FoodsharingCoordinator], SensorEntity
+):  # type: ignore[misc]
     """Represents user-specific Foodsharing statistics."""
 
     _attr_has_entity_name = True
@@ -531,7 +560,9 @@ class FoodsharingBananasSensor(CoordinatorEntity[FoodsharingCoordinator], Sensor
         }
 
 
-class FoodsharingRegionStatsSensor(CoordinatorEntity[FoodsharingCoordinator], SensorEntity):  # type: ignore[misc]
+class FoodsharingRegionStatsSensor(
+    CoordinatorEntity[FoodsharingCoordinator], SensorEntity
+):  # type: ignore[misc]
     """Displays statistics for the user's home region."""
 
     def __init__(self, coordinator: FoodsharingCoordinator, email: str) -> None:

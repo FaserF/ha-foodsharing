@@ -132,7 +132,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                 with open(self._session_file, encoding="utf-8") as f:
                     return json.load(f)
             except Exception as e:
-                _LOGGER.warning("Could not load session file %s: %s", self._session_file, e)
+                _LOGGER.warning(
+                    "Could not load session file %s: %s", self._session_file, e
+                )
                 return None
 
         data = await self.hass.async_add_executor_job(load)
@@ -211,7 +213,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
             jar_cookies[key]["domain"] = domain
             jar_cookies[key]["path"] = "/"
         if not jar_cookies:
-            _LOGGER.debug("No usable cookies in persisted session, a fresh login is required")
+            _LOGGER.debug(
+                "No usable cookies in persisted session, a fresh login is required"
+            )
             return
         self.session.cookie_jar.update_cookies(jar_cookies, URL(self.base_url))
 
@@ -219,7 +223,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
         """Fetch the CSRF token from the login page."""
         try:
             # Hit /login to ensure we get the right cookies
-            async with self.session.get(f"{self.base_url}/login", headers={"User-Agent": self._user_agent}) as response:
+            async with self.session.get(
+                f"{self.base_url}/login", headers={"User-Agent": self._user_agent}
+            ) as response:
                 await response.text()
                 token = self._get_csrf_token_from_jar()
                 if token:
@@ -247,11 +253,15 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
         use_beta = False
         domain = "foodsharing_de"
         for entry in self.entries.values():
-            if entry.options.get(CONF_USE_BETA_API, entry.data.get(CONF_USE_BETA_API, False)):
+            if entry.options.get(
+                CONF_USE_BETA_API, entry.data.get(CONF_USE_BETA_API, False)
+            ):
                 use_beta = True
 
             # Get domain from entry, default to de
-            entry_domain = entry.options.get(CONF_DOMAIN, entry.data.get(CONF_DOMAIN, "foodsharing_de"))
+            entry_domain = entry.options.get(
+                CONF_DOMAIN, entry.data.get(CONF_DOMAIN, "foodsharing_de")
+            )
             if entry_domain != "foodsharing_de":
                 domain = entry_domain
 
@@ -261,7 +271,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
         elif domain == "foodsharing_ch":
             base_domain = "foodsharing.ch"
 
-        self.base_url = f"https://beta.{base_domain}" if use_beta else f"https://{base_domain}"
+        self.base_url = (
+            f"https://beta.{base_domain}" if use_beta else f"https://{base_domain}"
+        )
         _LOGGER.debug("Foodsharing base URL set to %s", self.base_url)
 
     def _update_refresh_interval(self) -> None:
@@ -271,7 +283,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
 
         min_interval = 60
         for entry in self.entries.values():
-            interval = entry.options.get(CONF_SCAN_INTERVAL, entry.data.get(CONF_SCAN_INTERVAL, 2))
+            interval = entry.options.get(
+                CONF_SCAN_INTERVAL, entry.data.get(CONF_SCAN_INTERVAL, 2)
+            )
             min_interval = min(min_interval, interval)
 
         self.update_interval = timedelta(minutes=min_interval)
@@ -293,7 +307,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                     "2FA required for %s, starting re-auth flow.",
                     mask_email(self.email),
                 )
-                raise ConfigEntryAuthFailed("2FA required for Foodsharing account") from err
+                raise ConfigEntryAuthFailed(
+                    "2FA required for Foodsharing account"
+                ) from err
 
             async_create_issue(
                 self.hass,
@@ -306,11 +322,15 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
             )
             raise ConfigEntryAuthFailed("Authentication failed during retry.") from err
         except (TimeoutError, aiohttp.ClientError) as err:
-            raise UpdateFailed(f"Foodsharing API unreachable ({type(err).__name__}): {err}") from err
+            raise UpdateFailed(
+                f"Foodsharing API unreachable ({type(err).__name__}): {err}"
+            ) from err
         except UpdateFailed:
             raise
         except Exception as err:
-            raise UpdateFailed(f"Unexpected error communicating with API ({type(err).__name__}): {err}") from err
+            raise UpdateFailed(
+                f"Unexpected error communicating with API ({type(err).__name__}): {err}"
+            ) from err
 
     async def _fetch_all_data(self) -> dict[str, Any]:
         """Fetch all data for all locations."""
@@ -373,7 +393,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                 self._cached_stats["region_stats"] = r_stats
                 keyed_results["region_stats"] = r_stats
             else:
-                keyed_results["region_stats"] = self._cached_stats.get("region_stats", {})
+                keyed_results["region_stats"] = self._cached_stats.get(
+                    "region_stats", {}
+                )
         else:
             keyed_results["region_stats"] = {}
 
@@ -444,7 +466,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
             "locations": location_data,
         }
 
-    async def fetch_location_data(self, entry_id: str, lat: float, lon: float, dist: float) -> dict[str, Any]:
+    async def fetch_location_data(
+        self, entry_id: str, lat: float, lon: float, dist: float
+    ) -> dict[str, Any]:
         """Fetch baskets and fairteiler for a specific location."""
         results = await asyncio.gather(
             self.fetch_baskets_for_location(entry_id, lat, lon, dist),
@@ -456,7 +480,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
             if isinstance(res, AuthenticationFailed):
                 raise res
 
-        baskets, fairteiler = [(r if not isinstance(r, Exception) else []) for r in results]
+        baskets, fairteiler = [
+            (r if not isinstance(r, Exception) else []) for r in results
+        ]
         return {"baskets": baskets, "fairteiler": fairteiler}
 
     async def login(self, totp: str | None = None) -> bool | str:
@@ -483,7 +509,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                             timeout=aiohttp.ClientTimeout(total=10),
                         ) as current_resp:
                             last_check_status = current_resp.status
-                            _LOGGER.debug("Session check status: %s", current_resp.status)
+                            _LOGGER.debug(
+                                "Session check status: %s", current_resp.status
+                            )
                             if current_resp.status == 200:
                                 current_data = await current_resp.json()
                                 if current_data and "id" in current_data:
@@ -495,7 +523,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                                     await self.async_save_session()
                                     return True
                             elif current_resp.status == 401:
-                                _LOGGER.debug("Session check returned 401; cookie is expired/invalid.")
+                                _LOGGER.debug(
+                                    "Session check returned 401; cookie is expired/invalid."
+                                )
                                 break
                             else:
                                 if attempt < 2:
@@ -509,14 +539,18 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                                     await asyncio.sleep(wait_time)
                                     continue
                     except Exception as err:
-                        _LOGGER.debug("Session check exception (attempt %d): %s", attempt + 1, err)
+                        _LOGGER.debug(
+                            "Session check exception (attempt %d): %s", attempt + 1, err
+                        )
                         if attempt < 2:
                             await asyncio.sleep((attempt + 1) * 3)
                             continue
 
                 # 2. Only clear existing session cookies when the backend explicitly rejected them (401).
                 # Transient errors (5xx/429/403/timeout) must NOT destroy a valid rememberMe session.
-                has_session_cookie = any(c.key == SESSION_COOKIE for c in self.session.cookie_jar)
+                has_session_cookie = any(
+                    c.key == SESSION_COOKIE for c in self.session.cookie_jar
+                )
                 if has_session_cookie and last_check_status != 401:
                     _LOGGER.warning(
                         "Session validation inconclusive (status=%s); preserving existing cookies to avoid unnecessary re-login/2FA.",
@@ -591,7 +625,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                         _LOGGER.debug("Login successful (200 OK)")
                         user_id = None
                         if isinstance(body, dict):
-                            user_id = body.get("id") or (body.get("user") or {}).get("id")
+                            user_id = body.get("id") or (body.get("user") or {}).get(
+                                "id"
+                            )
 
                         if not user_id:
                             # /api/login answers with an empty body (respondOK()), so the
@@ -665,13 +701,19 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                 self.session.get(url, headers=self.authenticated_headers) as response,
             ):
                 if response.status == 401:
-                    raise AuthenticationFailed("Unauthorized access while fetching message count.")
+                    raise AuthenticationFailed(
+                        "Unauthorized access while fetching message count."
+                    )
                 if response.status != 200:
-                    _LOGGER.debug("Conversations API returned status %s", response.status)
+                    _LOGGER.debug(
+                        "Conversations API returned status %s", response.status
+                    )
                     return 0
                 data = await response.json()
 
-            conversations = data.get("conversations") if isinstance(data, dict) else data
+            conversations = (
+                data.get("conversations") if isinstance(data, dict) else data
+            )
             if not isinstance(conversations, list):
                 return 0
 
@@ -682,7 +724,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
             }
 
             unread_conversations = [
-                c for c in conversations if isinstance(c, dict) and (c.get("unreadMessages") or 0) > 0
+                c
+                for c in conversations
+                if isinstance(c, dict) and (c.get("unreadMessages") or 0) > 0
             ]
 
             details: list[dict[str, Any]] = []
@@ -727,7 +771,11 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                     data = await response.json()
                     if isinstance(data, list):
                         # The API returns isRead as a boolean, not is_read as 0/1.
-                        unread_bells = [b for b in data if isinstance(b, dict) and not b.get("isRead", True)]
+                        unread_bells = [
+                            b
+                            for b in data
+                            if isinstance(b, dict) and not b.get("isRead", True)
+                        ]
 
                         details: list[dict[str, Any]] = []
                         for bell in unread_bells:
@@ -738,7 +786,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                                 # parts live in "payload".
                                 "key": bell.get("key"),
                                 "payload": bell.get("payload"),
-                                "url": f"{self.base_url}{href}" if href.startswith("/") else href,
+                                "url": f"{self.base_url}{href}"
+                                if href.startswith("/")
+                                else href,
                                 "created_at": bell.get("createdAt"),
                                 "icon": bell.get("icon"),
                             }
@@ -753,7 +803,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                         self.unread_bells = details
                         return len(unread_bells)
                 elif response.status == 401:
-                    raise AuthenticationFailed("Unauthorized access while fetching notifications.")
+                    raise AuthenticationFailed(
+                        "Unauthorized access while fetching notifications."
+                    )
         except AuthenticationFailed, UpdateFailed:
             raise
         except Exception as e:
@@ -788,7 +840,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
         # 404 "Invalid query parameter distance".
         return await self._fetch_baskets_raw(entry_id, lat, lon, dist)
 
-    async def _fetch_baskets_raw(self, entry_id: str, lat: float, lon: float, dist: float) -> list[dict[str, Any]]:
+    async def _fetch_baskets_raw(
+        self, entry_id: str, lat: float, lon: float, dist: float
+    ) -> list[dict[str, Any]]:
         """Fetch baskets for a specific location using raw parameters."""
         # Ensure parameters are correctly typed and formatted
         f_lat = f"{float(lat):.6f}"
@@ -801,7 +855,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                 asyncio.timeout(15),
                 self.session.get(url, headers=self.authenticated_headers) as response,
             ):
-                _LOGGER.debug("Baskets API %s returned status: %s", url, response.status)
+                _LOGGER.debug(
+                    "Baskets API %s returned status: %s", url, response.status
+                )
                 if response.status == 200:
                     json_data = await response.json()
                     if not json_data:
@@ -810,10 +866,14 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                     return self._process_baskets_for_location(entry_id, json_data)
 
                 if response.status == 401:
-                    raise AuthenticationFailed("Unauthorized access, token might be expired.")
+                    raise AuthenticationFailed(
+                        "Unauthorized access, token might be expired."
+                    )
 
                 body = await response.text()
-                _LOGGER.warning("Baskets API failed with status %s: %s", response.status, body[:200])
+                _LOGGER.warning(
+                    "Baskets API failed with status %s: %s", response.status, body[:200]
+                )
                 return []
         except AuthenticationFailed:
             raise
@@ -840,14 +900,20 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                 basket["longitude"] = marker.get("lon")
         return json_data
 
-    def _process_baskets_for_location(self, entry_id: str, json_data: Any) -> list[dict[str, Any]]:
+    def _process_baskets_for_location(
+        self, entry_id: str, json_data: Any
+    ) -> list[dict[str, Any]]:
         """Process basket data for a specific location context."""
         entry = self.entries.get(entry_id)
         if not entry:
             return []
 
-        keywords_raw = entry.options.get(CONF_KEYWORDS, entry.data.get(CONF_KEYWORDS, "")) or ""
-        keywords = [k.strip().lower() for k in str(keywords_raw).split(",") if k.strip()]
+        keywords_raw = (
+            entry.options.get(CONF_KEYWORDS, entry.data.get(CONF_KEYWORDS, "")) or ""
+        )
+        keywords = [
+            k.strip().lower() for k in str(keywords_raw).split(",") if k.strip()
+        ]
 
         baskets: list[dict[str, Any]] = []
 
@@ -866,13 +932,19 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                 )
 
         if not baskets_data and json_data:
-            _LOGGER.debug("Baskets API returned data but no list was found or it is empty. Status: 200")
+            _LOGGER.debug(
+                "Baskets API returned data but no list was found or it is empty. Status: 200"
+            )
 
-        _LOGGER.debug("Found %d baskets in raw data for location %s", len(baskets_data), entry_id)
+        _LOGGER.debug(
+            "Found %d baskets in raw data for location %s", len(baskets_data), entry_id
+        )
 
         # Ensure all elements are dicts and have an ID
         baskets_data = [b for b in baskets_data if isinstance(b, dict) and b.get("id")]
-        baskets_data = sorted(baskets_data, key=lambda x: str(x.get("id", "")), reverse=True)
+        baskets_data = sorted(
+            baskets_data, key=lambda x: str(x.get("id", "")), reverse=True
+        )
 
         for basket in baskets_data:
             basket_id = basket.get("id")
@@ -884,9 +956,13 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
             if until_raw:
                 try:
                     if isinstance(until_raw, (int, float)):
-                        until_str = datetime.fromtimestamp(until_raw, tz=UTC).strftime("%c")
+                        until_str = datetime.fromtimestamp(until_raw, tz=UTC).strftime(
+                            "%c"
+                        )
                     else:
-                        dt = datetime.fromisoformat(str(until_raw).replace("Z", "+00:00"))
+                        dt = datetime.fromisoformat(
+                            str(until_raw).replace("Z", "+00:00")
+                        )
                         until_str = dt.strftime("%c")
                 except Exception:
                     until_str = str(until_raw)
@@ -948,7 +1024,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
 
         return baskets
 
-    async def fetch_food_share_points_for_location(self, lat: float, lon: float, dist: float) -> list[dict[str, Any]]:
+    async def fetch_food_share_points_for_location(
+        self, lat: float, lon: float, dist: float
+    ) -> list[dict[str, Any]]:
         """Fetch Fairteiler around a location.
 
         /api/foodSharePoints/nearby no longer exists. The map marker endpoint
@@ -977,7 +1055,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
             async with semaphore:
                 return await self._build_food_share_point(marker)
 
-        results = await asyncio.gather(*(build(m) for m in nearby), return_exceptions=True)
+        results = await asyncio.gather(
+            *(build(m) for m in nearby), return_exceptions=True
+        )
         points: list[dict[str, Any]] = []
         for res in results:
             if isinstance(res, AuthenticationFailed):
@@ -986,7 +1066,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                 points.append(res)
         return points
 
-    async def _build_food_share_point(self, marker: dict[str, Any]) -> dict[str, Any] | None:
+    async def _build_food_share_point(
+        self, marker: dict[str, Any]
+    ) -> dict[str, Any] | None:
         """Turn a map marker into a Fairteiler entry including its latest wall post."""
         fp_id = marker.get("id")
         if not fp_id:
@@ -1012,7 +1094,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                 ) as response,
             ):
                 if response.status == 401:
-                    raise AuthenticationFailed("Unauthorized access while fetching fairteiler.")
+                    raise AuthenticationFailed(
+                        "Unauthorized access while fetching fairteiler."
+                    )
                 if response.status == 200:
                     detail = await response.json()
                     if isinstance(detail, dict):
@@ -1020,7 +1104,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                         address = detail.get("address")
                         if isinstance(address, dict):
                             entry["address"] = ", ".join(
-                                str(address[k]) for k in ("street", "postalCode", "city") if address.get(k)
+                                str(address[k])
+                                for k in ("street", "postalCode", "city")
+                                if address.get(k)
                             )
                         picture = detail.get("picture")
                         if picture and not str(picture).startswith("http"):
@@ -1049,7 +1135,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                 self.session.get(url, headers=self.authenticated_headers) as response,
             ):
                 if response.status == 401:
-                    raise AuthenticationFailed("Unauthorized access while fetching fairteiler wall.")
+                    raise AuthenticationFailed(
+                        "Unauthorized access while fetching fairteiler wall."
+                    )
                 if response.status != 200:
                     return
                 data = await response.json()
@@ -1091,13 +1179,17 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                 self.session.get(url, headers=self.authenticated_headers) as response,
             ):
                 if response.status == 401:
-                    raise AuthenticationFailed("Unauthorized access while fetching map markers.")
+                    raise AuthenticationFailed(
+                        "Unauthorized access while fetching map markers."
+                    )
                 if response.status == 200:
                     data = await response.json()
                     if isinstance(data, list):
                         self._marker_cache[kind] = (now, data)
                         return data
-                _LOGGER.debug("Map markers %s returned status %s", kind, response.status)
+                _LOGGER.debug(
+                    "Map markers %s returned status %s", kind, response.status
+                )
         except AuthenticationFailed, UpdateFailed:
             raise
         except Exception as e:
@@ -1122,7 +1214,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                         result = data.get("pickups", data.get("data", []))
                         return result if isinstance(result, list) else []
                 elif response.status == 401:
-                    raise AuthenticationFailed("Unauthorized access while fetching pickups.")
+                    raise AuthenticationFailed(
+                        "Unauthorized access while fetching pickups."
+                    )
                 elif response.status in (403, 404):
                     _LOGGER.debug(
                         "Pickups not accessible (status %s). User might not be a Foodsaver.",
@@ -1131,7 +1225,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                     return []
                 else:
                     body = await response.text()
-                    _LOGGER.error("Error fetching pickups: HTTP %s - %s", response.status, body)
+                    _LOGGER.error(
+                        "Error fetching pickups: HTTP %s - %s", response.status, body
+                    )
         except AuthenticationFailed, UpdateFailed:
             raise
         except Exception as e:
@@ -1154,9 +1250,13 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                         result = data.get("baskets", [])
                         return result if isinstance(result, list) else []
                 elif response.status == 401:
-                    raise AuthenticationFailed("Unauthorized access while fetching own baskets.")
+                    raise AuthenticationFailed(
+                        "Unauthorized access while fetching own baskets."
+                    )
                 else:
-                    _LOGGER.debug("Own baskets not accessible (status %s).", response.status)
+                    _LOGGER.debug(
+                        "Own baskets not accessible (status %s).", response.status
+                    )
         except AuthenticationFailed, UpdateFailed:
             raise
         except Exception as e:
@@ -1170,7 +1270,10 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
         try:
             async with (
                 asyncio.timeout(10),
-                self.session.get(f"{self.base_url}/api/users/current", headers=self.authenticated_headers) as response,
+                self.session.get(
+                    f"{self.base_url}/api/users/current",
+                    headers=self.authenticated_headers,
+                ) as response,
             ):
                 if response.status == 200:
                     data = await response.json()
@@ -1271,7 +1374,9 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                     if not isinstance(data, dict):
                         return {}
                     monthly = data.get("monthly") or []
-                    current = monthly[0] if monthly and isinstance(monthly[0], dict) else {}
+                    current = (
+                        monthly[0] if monthly and isinstance(monthly[0], dict) else {}
+                    )
                     return {
                         "month": current.get("date"),
                         "numberOfPickups": current.get("numberOfPickups"),

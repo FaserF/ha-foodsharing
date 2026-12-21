@@ -20,9 +20,13 @@ from .coordinator import FoodsharingCoordinator
 _LOGGER = logging.getLogger(__name__)
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
+async def async_setup_entry(
+    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
+) -> None:
     """Setup binary sensors from a config entry."""
-    coordinator: FoodsharingCoordinator = hass.data[DOMAIN][entry.entry_id]["coordinator"]
+    coordinator: FoodsharingCoordinator = hass.data[DOMAIN][entry.entry_id][
+        "coordinator"
+    ]
     email = hass.data[DOMAIN][entry.entry_id]["email"]
 
     entities: list[BinarySensorEntity] = []
@@ -36,7 +40,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     async_add_entities(entities)
 
 
-class FoodsharingSleepingHatSensor(CoordinatorEntity[FoodsharingCoordinator], BinarySensorEntity):  # type: ignore[misc]
+class FoodsharingSleepingHatSensor(
+    CoordinatorEntity[FoodsharingCoordinator], BinarySensorEntity
+):  # type: ignore[misc]
     """Displays the user's sleeping hat status."""
 
     _attr_entity_registry_enabled_default = False

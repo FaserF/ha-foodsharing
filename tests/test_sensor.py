@@ -22,7 +22,9 @@ def test_sensor_init():
     mock_entry.options = {}
     mock_coordinator.email = "test@example.com"
 
-    sensor = FoodsharingSensor(mock_coordinator, mock_entry, loc_idx=0, lat=50.0, lon=10.0)
+    sensor = FoodsharingSensor(
+        mock_coordinator, mock_entry, loc_idx=0, lat=50.0, lon=10.0
+    )
     assert sensor.translation_key == "baskets"
     assert sensor._attr_unique_id == f"Foodsharing-Baskets-{mock_entry.entry_id}-0"
 
@@ -79,7 +81,9 @@ def test_fairteiler_sensor():
         }
     }
 
-    sensor = FoodsharingFairteilerSensor(mock_coordinator, mock_entry, loc_idx=0, lat=50.0, lon=10.0)
+    sensor = FoodsharingFairteilerSensor(
+        mock_coordinator, mock_entry, loc_idx=0, lat=50.0, lon=10.0
+    )
     assert sensor.translation_key == "fairteiler"
     assert sensor.native_value == 2
     assert len(sensor.extra_state_attributes["fairteiler"]) == 2
@@ -136,7 +140,9 @@ def test_buddies_sensor():
 def test_bananas_sensor():
     """Test bananas sensor."""
     mock_coordinator = MagicMock()
-    mock_coordinator.data = {"account": {"bananas": {"receivedCount": 5, "givenCount": 3}}}
+    mock_coordinator.data = {
+        "account": {"bananas": {"receivedCount": 5, "givenCount": 3}}
+    }
 
     sensor = FoodsharingBananasSensor(mock_coordinator, "test@example.com")
     assert sensor.translation_key == "bananas"
@@ -184,4 +190,7 @@ def test_messages_and_bells_expose_content():
     assert messages.native_value == 1
     assert messages.extra_state_attributes["conversations"][0]["title"] == "Team"
     assert bells.native_value == 1
-    assert bells.extra_state_attributes["notifications"][0]["key"] == "store_wall_post.many"
+    assert (
+        bells.extra_state_attributes["notifications"][0]["key"]
+        == "store_wall_post.many"
+    )

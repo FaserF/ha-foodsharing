@@ -70,7 +70,9 @@ def mask_email(email: str | None) -> str:
     return f"{first}***@{domain}"
 
 
-def get_account_device_id(hass: HomeAssistant | None, entry: ConfigEntry, email: str) -> str | None:
+def get_account_device_id(
+    hass: HomeAssistant | None, entry: ConfigEntry, email: str
+) -> str | None:
     """Return the device registry ID of the parent Foodsharing account device."""
     if hass is None:
         return None
@@ -90,5 +92,10 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     radius = 6371.0
     dlat = math.radians(lat2 - lat1)
     dlon = math.radians(lon2 - lon1)
-    a = math.sin(dlat / 2) ** 2 + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(dlon / 2) ** 2
+    a = (
+        math.sin(dlat / 2) ** 2
+        + math.cos(math.radians(lat1))
+        * math.cos(math.radians(lat2))
+        * math.sin(dlon / 2) ** 2
+    )
     return radius * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))

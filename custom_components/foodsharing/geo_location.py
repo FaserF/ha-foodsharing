@@ -18,9 +18,13 @@ from .helpers import get_account_device_id, get_locations_from_entry, haversine_
 _LOGGER = logging.getLogger(__name__)
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
+async def async_setup_entry(
+    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
+) -> None:
     """Set up the geo_location platform."""
-    coordinator: FoodsharingCoordinator = hass.data[DOMAIN][entry.entry_id]["coordinator"]
+    coordinator: FoodsharingCoordinator = hass.data[DOMAIN][entry.entry_id][
+        "coordinator"
+    ]
 
     # Track active entities by (loc_idx, entity_id) composite key
     active_entities: dict[str, GeolocationEvent] = {}
@@ -32,7 +36,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
             return
 
         locations = get_locations_from_entry(entry)
-        entry_locs: list[dict[str, Any]] = coordinator.data.get("locations", {}).get(entry.entry_id, [])
+        entry_locs: list[dict[str, Any]] = coordinator.data.get("locations", {}).get(
+            entry.entry_id, []
+        )
 
         new_entities: list[GeolocationEvent] = []
         current_ids: set[str] = set()
@@ -109,7 +115,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
 
                 # Also remove from registry so it doesn't show up as 'restored'
                 if entity.unique_id:
-                    entity_id = registry.async_get_entity_id("geo_location", DOMAIN, entity.unique_id)
+                    entity_id = registry.async_get_entity_id(
+                        "geo_location", DOMAIN, entity.unique_id
+                    )
                     if entity_id:
                         registry.async_remove(entity_id)
 
@@ -121,7 +129,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     async_update_entities()
 
 
-class FoodsharingBasketGeoLocation(CoordinatorEntity[FoodsharingCoordinator], GeolocationEvent):  # type: ignore[misc]
+class FoodsharingBasketGeoLocation(
+    CoordinatorEntity[FoodsharingCoordinator], GeolocationEvent
+):  # type: ignore[misc]
     """Represents a Foodsharing Basket on the map."""
 
     def __init__(
@@ -149,7 +159,9 @@ class FoodsharingBasketGeoLocation(CoordinatorEntity[FoodsharingCoordinator], Ge
         # Location Device
         loc_identifiers = {(DOMAIN, f"{email}_{home_lat}_{home_lon}")}
         loc_name = f"Location ({home_lat}, {home_lon})"
-        if (parent_id := get_account_device_id(coordinator.hass, entry, email)) is not None:
+        if (
+            parent_id := get_account_device_id(coordinator.hass, entry, email)
+        ) is not None:
             self._attr_device_info = ChildDeviceInfo(
                 identifiers=loc_identifiers,
                 name=loc_name,
@@ -179,7 +191,9 @@ class FoodsharingBasketGeoLocation(CoordinatorEntity[FoodsharingCoordinator], Ge
         """Return current basket dict from coordinator data."""
         if not self.coordinator.data:
             return None
-        entry_locs: list[dict] = self.coordinator.data.get("locations", {}).get(self.entry.entry_id, [])
+        entry_locs: list[dict] = self.coordinator.data.get("locations", {}).get(
+            self.entry.entry_id, []
+        )
         if self._loc_idx >= len(entry_locs):
             return None
         for basket in entry_locs[self._loc_idx].get("baskets", []):
@@ -191,7 +205,9 @@ class FoodsharingBasketGeoLocation(CoordinatorEntity[FoodsharingCoordinator], Ge
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return the extra state attributes."""
         basket = self._get_current_basket()
-        return {"keyword_match": basket.get("keyword_match", False) if basket else False}
+        return {
+            "keyword_match": basket.get("keyword_match", False) if basket else False
+        }
 
     @property
     def distance(self) -> float | None:
@@ -223,7 +239,9 @@ class FoodsharingBasketGeoLocation(CoordinatorEntity[FoodsharingCoordinator], Ge
         return self._get_current_basket() is not None
 
 
-class FoodsharingFairteilerGeoLocation(CoordinatorEntity[FoodsharingCoordinator], GeolocationEvent):  # type: ignore[misc]
+class FoodsharingFairteilerGeoLocation(
+    CoordinatorEntity[FoodsharingCoordinator], GeolocationEvent
+):  # type: ignore[misc]
     """Represents a Foodsharing Fairteiler (Food Share Point) on the map."""
 
     def __init__(
@@ -245,14 +263,18 @@ class FoodsharingFairteilerGeoLocation(CoordinatorEntity[FoodsharingCoordinator]
         self._home_lat = home_lat
         self._home_lon = home_lon
 
-        self._attr_unique_id = f"foodsharing_{entry.entry_id}_fairteiler_{loc_idx}_{unique_id}"
+        self._attr_unique_id = (
+            f"foodsharing_{entry.entry_id}_fairteiler_{loc_idx}_{unique_id}"
+        )
         self._attr_icon = "mdi:storefront"
         self._attr_source = DOMAIN
 
         # Location Device
         loc_identifiers = {(DOMAIN, f"{email}_{home_lat}_{home_lon}")}
         loc_name = f"Location ({home_lat}, {home_lon})"
-        if (parent_id := get_account_device_id(coordinator.hass, entry, email)) is not None:
+        if (
+            parent_id := get_account_device_id(coordinator.hass, entry, email)
+        ) is not None:
             self._attr_device_info = ChildDeviceInfo(
                 identifiers=loc_identifiers,
                 name=loc_name,
@@ -283,7 +305,9 @@ class FoodsharingFairteilerGeoLocation(CoordinatorEntity[FoodsharingCoordinator]
         """Return current fairteiler dict from coordinator data."""
         if not self.coordinator.data:
             return None
-        entry_locs: list[dict] = self.coordinator.data.get("locations", {}).get(self.entry.entry_id, [])
+        entry_locs: list[dict] = self.coordinator.data.get("locations", {}).get(
+            self.entry.entry_id, []
+        )
         if self._loc_idx >= len(entry_locs):
             return None
         for i, fp in enumerate(entry_locs[self._loc_idx].get("fairteiler", [])):

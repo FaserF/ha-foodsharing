@@ -34,7 +34,9 @@ async def test_restored_cookies_are_not_host_only():
 
     coordinator._restore_cookies({SESSION_COOKIE: "abc", CSRF_COOKIE: "def"})
 
-    assert sorted(session.cookie_jar.filter_cookies(URL("https://beta.foodsharing.de"))) == [
+    assert sorted(
+        session.cookie_jar.filter_cookies(URL("https://beta.foodsharing.de"))
+    ) == [
         CSRF_COOKIE,
         SESSION_COOKIE,
     ]

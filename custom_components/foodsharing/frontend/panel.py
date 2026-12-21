@@ -18,7 +18,9 @@ PANEL_ENTRY: Final = "foodsharing-panel.js"
 DEFAULT_SHOW_IN_SIDEBAR: Final = False
 
 
-async def async_setup_panel(hass: HomeAssistant, *, show_in_sidebar: bool | None = None) -> CALLBACK_TYPE:
+async def async_setup_panel(
+    hass: HomeAssistant, *, show_in_sidebar: bool | None = None
+) -> CALLBACK_TYPE:
     """Register embedded Foodsharing custom panel."""
     sidebar = DEFAULT_SHOW_IN_SIDEBAR if show_in_sidebar is None else show_in_sidebar
     return await async_setup_ha_panel_frontend(

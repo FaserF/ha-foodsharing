@@ -10,6 +10,8 @@ if TYPE_CHECKING:
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 
 
-async def async_setup_frontend(hass: HomeAssistant, *, show_in_sidebar: bool | None = None) -> CALLBACK_TYPE:
+async def async_setup_frontend(
+    hass: HomeAssistant, *, show_in_sidebar: bool | None = None
+) -> CALLBACK_TYPE:
     """Set up the Foodsharing custom panel."""
     return await async_setup_panel(hass, show_in_sidebar=show_in_sidebar)
