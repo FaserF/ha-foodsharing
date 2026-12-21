@@ -968,9 +968,15 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                     until_str = str(until_raw)
 
             picture = basket.get("picture")
-            if picture and picture.lower() != "none" and picture != "unavailable":
-                if not picture.startswith("http"):
-                    picture = f"{self.base_url}{picture}"
+            if picture and str(picture).lower() != "none" and picture != "unavailable":
+                pic_s = str(picture).strip()
+                if not pic_s.startswith("http"):
+                    if pic_s.startswith("/"):
+                        picture = f"{self.base_url}{pic_s}"
+                    else:
+                        picture = f"{self.base_url}/api/uploads/{pic_s}"
+                else:
+                    picture = pic_s
             else:
                 picture = None
 
