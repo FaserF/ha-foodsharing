@@ -125,7 +125,7 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
     async def async_load_session(self) -> None:
         """Load session cookies and metadata from file."""
 
-        def load():
+        def load() -> Any:
             if not os.path.exists(self._session_file):
                 return None
             try:
@@ -179,7 +179,7 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
                 "updated_at": datetime.now(UTC).isoformat(),
             }
 
-            def save():
+            def save() -> None:
                 with open(self._session_file, "w", encoding="utf-8") as f:
                     json.dump(data, f)
 
@@ -219,7 +219,7 @@ class FoodsharingCoordinator(DataUpdateCoordinator[dict[str, Any]]):  # type: ig
             return
         self.session.cookie_jar.update_cookies(jar_cookies, URL(self.base_url))
 
-    async def fetch_csrf(self):
+    async def fetch_csrf(self) -> None:
         """Fetch the CSRF token from the login page."""
         try:
             # Hit /login to ensure we get the right cookies
