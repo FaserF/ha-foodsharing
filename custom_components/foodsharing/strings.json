@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Connect to Foodsharing.de",
-        "description": "Select the location on the map to search for baskets within the selected radius. Your email address and password will be used to authenticate with the API.",
+        "description": "{start_banner}\n\nSelect the location on the map to search for baskets within the selected radius. Your email address and password will be used to authenticate with the API.",
         "data": {
           "email": "Email address from your Foodsharing account",
           "password": "Password from your Foodsharing account",
@@ -47,7 +47,7 @@
       },
       "privacy": {
         "title": "Data Processing & Privacy",
-        "description": "**{integration_name}** — Transparency Summary:\n\n- **Data processed:** {data_scope}\n- **Destination:** {destination}\n- **Update frequency:** {frequency}\n- **Local storage:** {storage}",
+        "description": "**{integration_name}** — Transparency Summary:\n\n- **Data processed:** {data_scope}\n- **External APIs / Data sources:** {external_apis}\n- **Destination:** {destination}\n- **Update frequency:** {frequency}\n- **Local storage:** {storage}",
         "data": {
           "privacy_accepted": "I understand and accept this data processing"
         }
@@ -55,7 +55,10 @@
     },
     "abort": {
       "already_configured": "This Foodsharing account location is already configured",
-      "reauth_successful": "Re-authentication was successful"
+      "reauth_successful": "Re-authentication was successful",
+      "reconfigure_successful": "Configuration updated successfully.",
+      "single_instance_allowed": "Only a single instance is supported.",
+      "unknown": "Unexpected error occurred."
     },
     "error": {
       "cannot_connect": "Cannot connect",
@@ -65,10 +68,18 @@
       "unknown": "Unknown error",
       "account_not_activated": "This Foodsharing account is not activated yet. Please confirm the activation email first.",
       "rate_limited": "Too many login attempts. Please wait a few minutes and try again.",
-      "privacy_required": "Please confirm the data processing notice to continue."
+      "privacy_required": "Please confirm the data processing notice to continue.",
+      "timeout": "Connection timed out. Please try again.",
+      "invalid_url": "Invalid URL format.",
+      "no_results": "No matching results found. Please adjust your search."
     },
     "progress": {
-      "connecting": "Connecting and validating configuration..."
+      "connecting": "Connecting and validating configuration...",
+      "discovering": "Searching for local services and devices...",
+      "searching": "Searching available entries...",
+      "validating": "Validating credentials and fetching metadata...",
+      "authenticating": "Authenticating with service...",
+      "loading": "Loading options and service capabilities..."
     }
   },
   "selector": {
