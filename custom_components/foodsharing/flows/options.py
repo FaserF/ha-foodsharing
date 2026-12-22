@@ -1,19 +1,16 @@
 import logging
 from typing import Any
 
-import aiohttp
-
 try:
     import probatio as vol
 except ImportError:
     import voluptuous as vol  # type: ignore[no-redef]
 from homeassistant import config_entries
-from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import selector
-from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
-from ..config_flow_base import BaseConfigFlow, BaseOptionsFlow
+from ..config_flow import _location_to_dict, validate_credentials
+from ..config_flow_base import BaseOptionsFlow
 from ..const import (
     CONF_DISTANCE,
     CONF_DOMAIN,
@@ -25,9 +22,7 @@ from ..const import (
     CONF_LONGITUDE_FS,
     CONF_PASSWORD,
     CONF_SCAN_INTERVAL,
-    CONF_TOTP,
     CONF_USE_BETA_API,
-    CSRF_COOKIE,
     DOMAIN,
 )
 from ..helpers import mask_email
