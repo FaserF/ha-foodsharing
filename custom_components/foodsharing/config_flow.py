@@ -538,5 +538,4 @@ class FoodsharingConfigFlow(BaseConfigFlow, domain=DOMAIN):  # type: ignore[call
         return OptionsFlowHandler()
 
 
-
 from .flows.options import OptionsFlowHandler  # noqa: E402, F401
