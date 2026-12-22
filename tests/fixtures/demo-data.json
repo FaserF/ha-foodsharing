@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "domain": "foodsharing",
+  "integration_name": "Foodsharing",
+  "panel": {
+    "element": "foodsharing-panel",
+    "entry": "custom_components/foodsharing/static/panel/foodsharing-panel.js",
+    "title": "Foodsharing"
+  },
+  "config_entries": [
+    {
+      "entry_id": "foodsharing_demo_entry",
+      "domain": "foodsharing",
+      "title": "Foodsharing (Demo)",
+      "state": "loaded",
+      "supports_options": true
+    }
+  ],
+  "devices": [
+    {
+      "id": "foodsharing_demo_device",
+      "name": "Foodsharing Hub",
+      "manufacturer": "FaserF",
+      "model": "Foodsharing",
+      "sw_version": "1.0.0",
+      "identifiers": [["foodsharing", "demo"]]
+    }
+  ],
+  "entities": [
+    {
+      "entity_id": "sensor.foodsharing_status",
+      "platform": "foodsharing",
+      "device_id": "foodsharing_demo_device",
+      "config_entry_id": "foodsharing_demo_entry",
+      "name": "Status",
+      "original_name": "Status",
+      "disabled_by": null
+    },
+    {
+      "entity_id": "switch.foodsharing_enabled",
+      "platform": "foodsharing",
+      "device_id": "foodsharing_demo_device",
+      "config_entry_id": "foodsharing_demo_entry",
+      "name": "Enabled",
+      "original_name": "Enabled",
+      "disabled_by": null
+    }
+  ],
+  "states": {
+    "sensor.foodsharing_status": {
+      "entity_id": "sensor.foodsharing_status",
+      "state": "Connected",
+      "attributes": { "friendly_name": "Status" },
+      "last_changed": "2026-12-21T10:00:00+00:00",
+      "last_updated": "2026-12-21T10:00:00+00:00"
+    },
+    "switch.foodsharing_enabled": {
+      "entity_id": "switch.foodsharing_enabled",
+      "state": "on",
+      "attributes": { "friendly_name": "Enabled" },
+      "last_changed": "2026-12-21T10:00:00+00:00",
+      "last_updated": "2026-12-21T10:00:00+00:00"
+    }
+  },
+  "options_flow": {
+    "flow_id": "foodsharing_demo_flow",
+    "type": "form",
+    "step_id": "init",
+    "data_schema": [
+      { "name": "scan_interval", "type": "integer", "default": 30, "description": { "suggested_value": 30 } }
+    ]
+  },
+  "translations": {},
+  "ws_responses": {},
+  "scenarios": {
+    "default": { "label": "Normal Operation", "states": {} },
+    "attention": {
+      "label": "Warning State",
+      "states": {
+        "sensor.foodsharing_status": { "state": "Degraded", "attributes": { "friendly_name": "Status" } }
+      }
+    }
+  }
+}
