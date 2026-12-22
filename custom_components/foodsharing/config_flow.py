@@ -13,7 +13,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
-from .config_flow_base import BaseConfigFlow, BaseOptionsFlow
+from .config_flow_base import BaseConfigFlow
 from .const import (
     CONF_DISTANCE,
     CONF_DOMAIN,
