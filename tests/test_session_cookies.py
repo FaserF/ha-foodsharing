@@ -96,10 +96,8 @@ async def test_login_with_empty_body_resolves_user_id():
     current = AsyncMock()
     current.status = 200
     current.json.return_value = {"id": 602086, "name": "Steffen"}
-    # 3 session checks before login, then /login, then the id lookup after login
+    # 1 session check (401 breaks immediately), then /login CSRF fetch, then post-login id lookup
     session.get.return_value.__aenter__.side_effect = [
-        unauthenticated,
-        unauthenticated,
         unauthenticated,
         unauthenticated,
         current,
