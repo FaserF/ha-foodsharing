@@ -13,7 +13,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
-from .config_flow_base import BaseConfigFlow, BaseOptionsFlow
+from .config_flow_base import BaseConfigFlow
 from .const import (
     CONF_DISTANCE,
     CONF_DOMAIN,
@@ -536,7 +536,6 @@ class FoodsharingConfigFlow(BaseConfigFlow, domain=DOMAIN):  # type: ignore[call
     ) -> config_entries.OptionsFlow:
         """Create the options flow."""
         return OptionsFlowHandler()
-
 
 
 from .flows.options import OptionsFlowHandler  # noqa: E402, F401
