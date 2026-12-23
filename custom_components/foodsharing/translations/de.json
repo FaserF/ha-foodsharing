@@ -206,6 +206,17 @@
     "api_offline": {
       "title": "Foodsharing-API ist offline",
       "description": "Die Foodsharing-API hat einen 503-Fehler zurückgegeben. Der Dienst ist möglicherweise vorübergehend nicht verfügbar. Die Daten werden automatisch aktualisiert, sobald die API wieder erreichbar ist."
+    },
+    "restart_required": {
+      "title": "Neustart erforderlich für Update von {domain}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Home Assistant neu starten",
+            "description": "{domain} wurde auf {version} aktualisiert. Bestätige, um Home Assistant jetzt neu zu starten."
+          }
+        }
+      }
     }
   }
 }

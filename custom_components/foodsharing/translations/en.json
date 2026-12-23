@@ -206,6 +206,17 @@
     "api_offline": {
       "title": "Foodsharing API is offline",
       "description": "The Foodsharing API returned a 503 error. The service may be temporarily unavailable. Data will update automatically once the API is back online."
+    },
+    "restart_required": {
+      "title": "Restart required to finish updating {domain}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Restart Home Assistant",
+            "description": "{domain} was updated to {version}. Confirm to restart Home Assistant now and load the new version."
+          }
+        }
+      }
     }
   }
 }

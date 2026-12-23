@@ -28,6 +28,7 @@ PLATFORMS = [
     Platform.BUTTON,
     Platform.CALENDAR,
     Platform.BINARY_SENSOR,
+    Platform.UPDATE,
 ]
 
 
