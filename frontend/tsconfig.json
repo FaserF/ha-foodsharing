@@ -1,7 +1,6 @@
 {
   "extends": "@faserf/toolchain/tsconfig/lit.json",
   "include": [
-    "panel/src/**/*.ts",
-    "shared/**/*.ts"
+    "panel/src/**/*.ts"
   ]
 }
