@@ -44,7 +44,7 @@ Homeassistant Integration for foodsharing.de (`v2026.8.1-dev0`)
 - **Type:** `ha-integration`
 - **Repository:** `https://github.com/FaserF/ha-foodsharing`
 - **HA Domain:** `foodsharing` (`cloud_polling`)
-- **Detected CLI Flags:** 18 option(s)
+- **Detected CLI Flags:** 3 option(s)
 
 ## 📋 Prerequisites
 
@@ -73,6 +73,8 @@ Homeassistant Integration for foodsharing.de (`v2026.8.1-dev0`)
 | `add_another` | `config:add_location, options:manage_locations` | `string/auto` | Add another location |
 | `remove_locations` | `config:add_location, options:manage_locations` | `string/auto` | Select locations to remove |
 | `privacy_accepted` | `config:privacy` | `string/auto` | I understand and accept this data processing |
+| `sentinel_issues_opt_in` | `config:privacy` | `string/auto` | Optional: Share redacted error & diagnostic reports via HA Sentinel |
+| `sentinel_analytics_opt_in` | `config:privacy` | `string/auto` | Optional: Share anonymous usage counters via HA Sentinel |
 
 ## 🔌 Services & Endpoints
 
