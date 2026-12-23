@@ -207,7 +207,8 @@ class _FoodsharingCoordinatorPart1Mixin:
         except AuthenticationFailed, UpdateFailed:
             raise
         except Exception as e:
-            _LOGGER.error("Error fetching pickups: %s", e)
+            detail = f"{type(e).__name__}: {e}" if str(e) else type(e).__name__
+            _LOGGER.warning("Error fetching pickups: %s", detail)
         return []
 
     async def fetch_own_baskets(self) -> list[dict[str, Any]]:
