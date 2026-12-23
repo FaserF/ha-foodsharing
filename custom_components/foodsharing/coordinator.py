@@ -35,13 +35,19 @@ class AuthenticationFailed(UpdateFailed):
     """Exception to indicate authentication failure."""
 
 
-from .coordinator_part1 import _FoodsharingCoordinatorPart1Mixin
-from .coordinator_part2 import _FoodsharingCoordinatorPart2Mixin
-from .coordinator_part3 import _FoodsharingCoordinatorPart3Mixin
-from .coordinator_part4 import _FoodsharingCoordinatorPart4Mixin
+from .coordinator_part1 import _FoodsharingCoordinatorPart1Mixin  # noqa: E402
+from .coordinator_part2 import _FoodsharingCoordinatorPart2Mixin  # noqa: E402
+from .coordinator_part3 import _FoodsharingCoordinatorPart3Mixin  # noqa: E402
+from .coordinator_part4 import _FoodsharingCoordinatorPart4Mixin  # noqa: E402
 
 
-class FoodsharingCoordinator(_FoodsharingCoordinatorPart1Mixin, _FoodsharingCoordinatorPart2Mixin, _FoodsharingCoordinatorPart3Mixin, _FoodsharingCoordinatorPart4Mixin, DataUpdateCoordinator[dict[str, Any]]):  # type: ignore[misc]
+class FoodsharingCoordinator(
+    _FoodsharingCoordinatorPart1Mixin,
+    _FoodsharingCoordinatorPart2Mixin,
+    _FoodsharingCoordinatorPart3Mixin,
+    _FoodsharingCoordinatorPart4Mixin,
+    DataUpdateCoordinator[dict[str, Any]],
+):  # type: ignore[misc]
     """Class to manage fetching Foodsharing data for a single account."""
 
     def __init__(self, hass: HomeAssistant, email: str, password: str) -> None:
@@ -83,38 +89,3 @@ class FoodsharingCoordinator(_FoodsharingCoordinatorPart1Mixin, _FoodsharingCoor
             ".storage",
             f"foodsharing_session_{email.replace('@', '_').replace('.', '_')}.json",
         )
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

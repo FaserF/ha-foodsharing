@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from datetime import datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.helpers.update_coordinator import (
     UpdateFailed,
@@ -19,11 +19,28 @@ _LOGGER = logging.getLogger(__name__)
 MAX_FAIRTEILER_DETAILS = 25
 MAX_MESSAGE_PREVIEW = 500
 
-from .coordinator import AuthenticationFailed
+from .coordinator import AuthenticationFailed  # noqa: E402
 
 
 class _FoodsharingCoordinatorPart1Mixin:
     """Mixin part 1 for FoodsharingCoordinator."""
+
+    if TYPE_CHECKING:
+        import asyncio
+        from datetime import datetime
+
+        import aiohttp
+        from homeassistant import config_entries
+        from homeassistant.core import HomeAssistant
+
+        _is_first_update: bool
+        user_id: str | None
+        _marker_cache: dict[str, tuple[datetime, list[dict[str, Any]]]]
+        _seen_fairteiler_posts: set[int]
+        authenticated_headers: Any
+        base_url: str
+        hass: HomeAssistant
+        session: aiohttp.ClientSession
 
     async def _build_food_share_point(
         self, marker: dict[str, Any]

@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from datetime import datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import aiohttp
 
@@ -18,11 +18,45 @@ _LOGGER = logging.getLogger(__name__)
 MAX_FAIRTEILER_DETAILS = 25
 MAX_MESSAGE_PREVIEW = 500
 
-from .coordinator import AuthenticationFailed
+from .coordinator import AuthenticationFailed  # noqa: E402
 
 
 class _FoodsharingCoordinatorPart3Mixin:
     """Mixin part 3 for FoodsharingCoordinator."""
+
+    if TYPE_CHECKING:
+        import asyncio
+        from datetime import datetime
+
+        import aiohttp
+        from homeassistant import config_entries
+        from homeassistant.core import HomeAssistant
+
+        _cached_stats: dict[str, Any]
+        _normalize_account_results: Any
+        async_save_session: Any
+        authenticated_headers: Any
+        base_url: str
+        email: str
+        entries: dict[str, config_entries.ConfigEntry]
+        fetch_bananas: Any
+        fetch_baskets_for_location: Any
+        fetch_bells: Any
+        fetch_buddies: Any
+        fetch_csrf: Any
+        fetch_food_share_points_for_location: Any
+        fetch_global_statistics: Any
+        fetch_own_baskets: Any
+        fetch_pickups: Any
+        fetch_region_statistics: Any
+        fetch_unread_messages: Any
+        fetch_user_profile: Any
+        fetch_user_statistics: Any
+        password: str
+        user_id: str | None
+        _last_stats_update: datetime | None
+        _is_first_update: bool
+        session: aiohttp.ClientSession
 
     async def _fetch_all_data(self) -> dict[str, Any]:
         """Fetch all data for all locations."""
@@ -172,6 +206,8 @@ class _FoodsharingCoordinatorPart3Mixin:
             if isinstance(res, AuthenticationFailed):
                 raise res
 
+        baskets: Any
+        fairteiler: Any
         baskets, fairteiler = [
             (r if not isinstance(r, Exception) else []) for r in results
         ]

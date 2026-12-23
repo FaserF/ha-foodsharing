@@ -7,7 +7,7 @@ import logging
 import os
 from datetime import UTC, datetime, timedelta
 from http.cookies import SimpleCookie
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import aiohttp
 from homeassistant import config_entries
@@ -36,11 +36,28 @@ _LOGGER = logging.getLogger(__name__)
 MAX_FAIRTEILER_DETAILS = 25
 MAX_MESSAGE_PREVIEW = 500
 
-from .coordinator import AuthenticationFailed
+from .coordinator import AuthenticationFailed  # noqa: E402
 
 
 class _FoodsharingCoordinatorPart4Mixin:
     """Mixin part 4 for FoodsharingCoordinator."""
+
+    if TYPE_CHECKING:
+        import asyncio
+        from datetime import datetime
+
+        import aiohttp
+        from homeassistant import config_entries
+        from homeassistant.core import HomeAssistant
+
+        _fetch_all_data: Any
+        _session_file: str
+        _user_agent: str
+        email: str
+        entries: dict[str, config_entries.ConfigEntry]
+        hass: HomeAssistant
+        login: Any
+        session: aiohttp.ClientSession
 
     def _get_csrf_token_from_jar(self) -> str | None:
         """Extract the CSRF token from the cookie jar (backend cookie: FS_CSRF_TOKEN)."""

@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.helpers.update_coordinator import (
     UpdateFailed,
@@ -21,11 +21,31 @@ _LOGGER = logging.getLogger(__name__)
 MAX_FAIRTEILER_DETAILS = 25
 MAX_MESSAGE_PREVIEW = 500
 
-from .coordinator import AuthenticationFailed, _shorten
+from .coordinator import AuthenticationFailed, _shorten  # noqa: E402
 
 
 class _FoodsharingCoordinatorPart2Mixin:
     """Mixin part 2 for FoodsharingCoordinator."""
+
+    if TYPE_CHECKING:
+        import asyncio
+        from datetime import datetime
+
+        import aiohttp
+        from homeassistant import config_entries
+        from homeassistant.core import HomeAssistant
+
+        _build_food_share_point: Any
+        _fetch_markers: Any
+        _is_first_update: bool
+        _seen_baskets: set[int]
+        _seen_bells: set[int]
+        _seen_messages: set[int]
+        authenticated_headers: Any
+        base_url: str
+        entries: dict[str, config_entries.ConfigEntry]
+        hass: HomeAssistant
+        session: aiohttp.ClientSession
 
     async def fetch_unread_messages(self) -> int:
         """Fetch the number of conversations with unread messages.
