@@ -330,7 +330,7 @@ var re = (e, t, n) => (n.configurable = !0, n.enumerable = !0, Reflect.decorate 
 		{
 			id: "architecture-overview",
 			title: "🏗️ Architecture Overview",
-			html: "<p>Homeassistant Integration for foodsharing.de (<code>v2026.8.1-dev0</code>)</p>\n<ul>\n<li><strong>Type:</strong> <code>ha-integration</code></li>\n<li><strong>Repository:</strong> <code>https://github.com/FaserF/ha-foodsharing</code></li>\n<li><strong>HA Domain:</strong> <code>foodsharing</code> (<code>cloud_polling</code>)</li>\n<li><strong>Detected CLI Flags:</strong> 18 option(s)</li>\n</ul>"
+			html: "<p>Homeassistant Integration for foodsharing.de (<code>v2026.8.1-dev0</code>)</p>\n<ul>\n<li><strong>Type:</strong> <code>ha-integration</code></li>\n<li><strong>Repository:</strong> <code>https://github.com/FaserF/ha-foodsharing</code></li>\n<li><strong>HA Domain:</strong> <code>foodsharing</code> (<code>cloud_polling</code>)</li>\n<li><strong>Detected CLI Flags:</strong> 3 option(s)</li>\n</ul>"
 		},
 		{
 			id: "prerequisites",
@@ -345,7 +345,7 @@ var re = (e, t, n) => (n.configurable = !0, n.enumerable = !0, Reflect.decorate 
 		{
 			id: "configuration",
 			title: "⚙️ Configuration",
-			html: "<p>| Key | Scope | Type | Description |</p>\n<p>| :--- | :--- | :--- | :--- |</p>\n<p>| <code>email</code> | <code>config:user, options:init</code> | <code>string/auto</code> | Email address from your Foodsharing account |</p>\n<p>| <code>password</code> | <code>config:user, config:reauth_confirm, options:init</code> | <code>string/auto</code> | Password from your Foodsharing account |</p>\n<p>| <code>location</code> | <code>config:user, config:extra_location, options:init, options:extra_location_option</code> | <code>string/auto</code> | Location and radius |</p>\n<p>| <code>distance</code> | <code>config:user, options:init</code> | <code>string/auto</code> | Search radius in km |</p>\n<p>| <code>keywords</code> | <code>config:user, options:init</code> | <code>string/auto</code> | Search keywords (comma-separated, optional) |</p>\n<p>| <code>scan_interval</code> | <code>config:user, options:init</code> | <code>string/auto</code> | Scan interval in minutes |</p>\n<p>| <code>use_beta_api</code> | <code>config:user, options:init</code> | <code>string/auto</code> | Use Beta API (beta.foodsharing.de) |</p>\n<p>| <code>domain</code> | <code>config:user, options:init</code> | <code>string/auto</code> | Domain |</p>\n<p>| <code>code</code> | <code>config:totp, options:totp</code> | <code>string/auto</code> | 6-digit TOTP Code |</p>\n<p>| <code>add_another</code> | <code>config:add_location, options:manage_locations</code> | <code>string/auto</code> | Add another location |</p>\n<p>| <code>remove_locations</code> | <code>config:add_location, options:manage_locations</code> | <code>string/auto</code> | Select locations to remove |</p>\n<p>| <code>privacy_accepted</code> | <code>config:privacy</code> | <code>string/auto</code> | I understand and accept this data processing |</p>"
+			html: "<p>| Key | Scope | Type | Description |</p>\n<p>| :--- | :--- | :--- | :--- |</p>\n<p>| <code>email</code> | <code>config:user, options:init</code> | <code>string/auto</code> | Email address from your Foodsharing account |</p>\n<p>| <code>password</code> | <code>config:user, config:reauth_confirm, options:init</code> | <code>string/auto</code> | Password from your Foodsharing account |</p>\n<p>| <code>location</code> | <code>config:user, config:extra_location, options:init, options:extra_location_option</code> | <code>string/auto</code> | Location and radius |</p>\n<p>| <code>distance</code> | <code>config:user, options:init</code> | <code>string/auto</code> | Search radius in km |</p>\n<p>| <code>keywords</code> | <code>config:user, options:init</code> | <code>string/auto</code> | Search keywords (comma-separated, optional) |</p>\n<p>| <code>scan_interval</code> | <code>config:user, options:init</code> | <code>string/auto</code> | Scan interval in minutes |</p>\n<p>| <code>use_beta_api</code> | <code>config:user, options:init</code> | <code>string/auto</code> | Use Beta API (beta.foodsharing.de) |</p>\n<p>| <code>domain</code> | <code>config:user, options:init</code> | <code>string/auto</code> | Domain |</p>\n<p>| <code>code</code> | <code>config:totp, options:totp</code> | <code>string/auto</code> | 6-digit TOTP Code |</p>\n<p>| <code>add_another</code> | <code>config:add_location, options:manage_locations</code> | <code>string/auto</code> | Add another location |</p>\n<p>| <code>remove_locations</code> | <code>config:add_location, options:manage_locations</code> | <code>string/auto</code> | Select locations to remove |</p>\n<p>| <code>privacy_accepted</code> | <code>config:privacy</code> | <code>string/auto</code> | I understand and accept this data processing |</p>\n<p>| <code>sentinel_issues_opt_in</code> | <code>config:privacy</code> | <code>string/auto</code> | Optional: Share redacted error &amp; diagnostic reports via HA Sentinel |</p>\n<p>| <code>sentinel_analytics_opt_in</code> | <code>config:privacy</code> | <code>string/auto</code> | Optional: Share anonymous usage counters via HA Sentinel |</p>"
 		},
 		{
 			id: "services-endpoints",
@@ -598,7 +598,7 @@ function it(e = globalThis.document?.documentElement ?? null) {
 			};
 		}
 	}
-	let i = de(e?.getAttribute("data-faserf-theme"));
+	let i = de(e?.getAttribute("data-theme"));
 	if (i) {
 		let e = !!i.oled;
 		return E(ae, i.theme), E(oe, e ? "1" : "0"), {
@@ -1548,7 +1548,7 @@ var io, ao = function(e, t, n, r) {
             <button
               type="button"
               role="radio"
-              data-faserf-theme-option=${e.id}
+              data-theme-option=${e.id}
               aria-checked=${String(this.theme === e.id)}
               @click=${() => this._selectTheme(e.id)}
             >
@@ -6328,7 +6328,7 @@ var np = class {
   }
 
   :host([data-faserf-theme="light"]),
-  :host([data-faserf-theme="light"]) {
+  :host([data-faserf-theme="minimal"]) {
     color-scheme: light;
     --primary-background-color: var(--faserf-bg, oklch(0.975 0.006 250));
     --ha-panel-background: var(--faserf-bg, oklch(0.975 0.006 250));
@@ -6340,7 +6340,7 @@ var np = class {
   }
 
   :host([data-faserf-theme="dark"]),
-  :host([data-faserf-theme="dark"]) {
+  :host([data-faserf-theme="glass"]) {
     color-scheme: dark;
     --primary-background-color: var(--faserf-bg, oklch(0.145 0.016 255));
     --ha-panel-background: var(--faserf-bg, oklch(0.145 0.016 255));
