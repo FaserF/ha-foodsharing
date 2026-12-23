@@ -108,6 +108,15 @@
           "scan_interval": "Update Interval (minutes)",
           "use_beta_api": "Use Beta API (beta.foodsharing.de)",
           "domain": "Domain"
+        },
+        "sections": {
+          "github_api": {
+            "name": "GitHub API (Optional)",
+            "description": "Optional GitHub API token for higher rate limits (5,000 req/h). If HA Sentinel is installed and connected to GitHub, it is used automatically.",
+            "data": {
+              "github_token": "GitHub Personal Access Token (optional override)"
+            }
+          }
         }
       },
       "manage_locations": {
