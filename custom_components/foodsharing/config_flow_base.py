@@ -59,7 +59,7 @@ for _sym in _cf_helpers.__all__:
 _LOGGER = logging.getLogger(__name__)
 type NextStep = Callable[[], Any]
 if TYPE_CHECKING:
-    _OPTIONS_FLOW_BASE: type[config_entries.OptionsFlow] = config_entries.OptionsFlow
+    from homeassistant.config_entries import OptionsFlow as _OPTIONS_FLOW_BASE
 else:
     _OPTIONS_FLOW_BASE = getattr(
         config_entries, "OptionsFlowWithReload", config_entries.OptionsFlow
@@ -331,7 +331,7 @@ class BaseOptionsFlow(ProgressFlowMixin, _OPTIONS_FLOW_BASE):
         try:
             if self.config_entry is not None:
                 return self.config_entry
-        except (AttributeError, ValueError):
+        except AttributeError, ValueError:
             pass
         return getattr(self, "_legacy_config_entry", None)
 
