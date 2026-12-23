@@ -115,7 +115,7 @@ class _FoodsharingCoordinatorPart2Mixin:
 
             self.unread_conversations = details
             return len(unread_conversations)
-        except AuthenticationFailed, UpdateFailed:
+        except (AuthenticationFailed, UpdateFailed):
             raise
         except Exception as e:
             _LOGGER.debug("Error fetching messages: %s", e)
@@ -168,7 +168,7 @@ class _FoodsharingCoordinatorPart2Mixin:
                     raise AuthenticationFailed(
                         "Unauthorized access while fetching notifications."
                     )
-        except AuthenticationFailed, UpdateFailed:
+        except (AuthenticationFailed, UpdateFailed):
             raise
         except Exception as e:
             _LOGGER.debug("Error fetching bells: %s", e)
@@ -410,7 +410,7 @@ class _FoodsharingCoordinatorPart2Mixin:
             try:
                 if haversine_km(lat, lon, float(m_lat), float(m_lon)) <= dist:
                     nearby.append(marker)
-            except TypeError, ValueError:
+            except (TypeError, ValueError):
                 continue
 
         # ponytail: cap the detail fan-out, a huge radius would otherwise issue

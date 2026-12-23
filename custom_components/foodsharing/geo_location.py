@@ -181,7 +181,7 @@ class FoodsharingBasketGeoLocation(
         try:
             self._attr_latitude = float(basket["latitude"])
             self._attr_longitude = float(basket["longitude"])
-        except ValueError, TypeError, KeyError:
+        except (ValueError, TypeError, KeyError):
             self._attr_latitude = None  # type: ignore[assignment]
             self._attr_longitude = None  # type: ignore[assignment]
 
@@ -294,7 +294,7 @@ class FoodsharingFairteilerGeoLocation(
         try:
             self._attr_latitude = float(fp["latitude"])
             self._attr_longitude = float(fp["longitude"])
-        except ValueError, TypeError, KeyError:
+        except (ValueError, TypeError, KeyError):
             self._attr_latitude = None  # type: ignore[assignment]
             self._attr_longitude = None  # type: ignore[assignment]
 

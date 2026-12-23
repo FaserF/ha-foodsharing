@@ -92,7 +92,7 @@ class _FoodsharingCoordinatorPart1Mixin:
                         if isinstance(location, dict):
                             entry["latitude"] = location.get("lat", entry["latitude"])
                             entry["longitude"] = location.get("lon", entry["longitude"])
-        except AuthenticationFailed, UpdateFailed:
+        except (AuthenticationFailed, UpdateFailed):
             raise
         except Exception as e:
             _LOGGER.debug("Error fetching fairteiler %s: %s", fp_id, e)
@@ -136,7 +136,7 @@ class _FoodsharingCoordinatorPart1Mixin:
                             "post": latest_post,
                         },
                     )
-        except AuthenticationFailed, UpdateFailed:
+        except (AuthenticationFailed, UpdateFailed):
             raise
         except Exception as e:
             _LOGGER.debug("Error fetching wall for fairteiler %s: %s", fp_id, e)
@@ -166,7 +166,7 @@ class _FoodsharingCoordinatorPart1Mixin:
                 _LOGGER.debug(
                     "Map markers %s returned status %s", kind, response.status
                 )
-        except AuthenticationFailed, UpdateFailed:
+        except (AuthenticationFailed, UpdateFailed):
             raise
         except Exception as e:
             _LOGGER.debug("Error fetching %s markers: %s", kind, e)
@@ -204,7 +204,7 @@ class _FoodsharingCoordinatorPart1Mixin:
                     _LOGGER.error(
                         "Error fetching pickups: HTTP %s - %s", response.status, body
                     )
-        except AuthenticationFailed, UpdateFailed:
+        except (AuthenticationFailed, UpdateFailed):
             raise
         except Exception as e:
             detail = f"{type(e).__name__}: {e}" if str(e) else type(e).__name__
@@ -234,7 +234,7 @@ class _FoodsharingCoordinatorPart1Mixin:
                     _LOGGER.debug(
                         "Own baskets not accessible (status %s).", response.status
                     )
-        except AuthenticationFailed, UpdateFailed:
+        except (AuthenticationFailed, UpdateFailed):
             raise
         except Exception as e:
             _LOGGER.debug("Error fetching own baskets: %s", e)

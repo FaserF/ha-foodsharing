@@ -39,7 +39,7 @@ def is_ha_sentinel_installed(hass: Any) -> bool:
             )
             if manifest.is_file():
                 return True
-    except AttributeError, LookupError, OSError, RuntimeError, TypeError:
+    except (AttributeError, LookupError, OSError, RuntimeError, TypeError):
         return False
     return False
 
