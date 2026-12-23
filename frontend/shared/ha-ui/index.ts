@@ -31,10 +31,14 @@ export {
   renderAsyncView,
   resolveAsyncViewState,
   resolveLocale,
+  FASERF_BRAND_ATTR,
+  migrateLegacyThemeKey,
+  setBrand,
   setEco,
   setStoredOled,
   setStoredTheme,
   watchSystemTheme,
+  type FaserfBrand,
   type AsyncViewHandlers,
   type AsyncViewInput,
   type AsyncViewState,
@@ -74,6 +78,22 @@ export {
   type HaTopBarOptions,
   type ScrollChromeOptions,
 } from "../ha-panel-shell";
+export {
+  HaWsSnapshotCache,
+  computeRangeDelta,
+  filterSeriesByRange,
+  type HaWsCacheEntry,
+  type HaWsCacheOptions,
+  type KpiRangeKey,
+  type StandaloneAuthMode,
+  type TimedValue,
+} from "./ws-cache";
+export {
+  renderRouterFlyoutCard,
+  routerFlyoutStyles,
+  type RouterFlyoutMetric,
+  type RouterFlyoutOptions,
+} from "./router-flyout-card";
 export {
   fetchOpenGitHubIssues,
   haAboutStyles,
