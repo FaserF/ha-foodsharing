@@ -19,7 +19,6 @@ from .coordinator import FoodsharingCoordinator
 _LOGGER = logging.getLogger(__name__)
 
 
-
 class FoodsharingGlobalStatsSensor(
     CoordinatorEntity[FoodsharingCoordinator], SensorEntity
 ):  # type: ignore[misc]

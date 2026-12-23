@@ -395,6 +395,7 @@ class FoodsharingPickupsSensor(CoordinatorEntity[FoodsharingCoordinator], Sensor
             return {"pickups": pickups}
         return {}
 
+
 from .sensor_extra import (  # noqa: E402,F401
     FoodsharingBananasSensor,
     FoodsharingBuddiesSensor,
