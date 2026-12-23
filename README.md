@@ -35,455 +35,70 @@ Homeassistant Integration for foodsharing.de
 [🛡️ Security](https://faserf.github.io/ha-foodsharing/security/)
 <!-- readme:docs-end -->
 
-<!-- readme:custom-start -->
-[![Downloads (Current release)](https://img.shields.io/github/downloads/FaserF/ha-foodsharing/latest/foodsharing.zip?label=Downloads%20(Current%20release)&style=for-the-badge)](https://github.com/FaserF/ha-foodsharing/releases)
-<!-- ha-marketplace:exclude-end -->
+<!-- readme:auto-start -->
 
-# Foodsharing.de Home Assistant Integration 🧺
+## 🏗️ Architecture Overview
 
-A comprehensive [Home Assistant](https://www.home-assistant.io/) custom integration for [Foodsharing.de](https://foodsharing.de/) — monitor nearby food baskets, fairteiler locations, pickup schedules, messages, and notifications directly from your smart home dashboard. This integration utilizes the official Foodsharing.de API.
+Homeassistant Integration for foodsharing.de (`v2026.8.1-dev0`)
 
-<p align="center">
-  <img src="https://upload.wikimedia.org/wikipedia/commons/1/16/Foodsharing-Logo_dunkel_Gabel.png" alt="Foodsharing.de" width="280">
-  <br>
-  <img src="images/sensor.png" alt="Foodsharing.de Sensor" width="300">
-</p>
+- **Type:** `ha-integration`
+- **Repository:** `https://github.com/FaserF/ha-foodsharing`
+- **HA Domain:** `foodsharing` (`cloud_polling`)
+- **Detected CLI Flags:** 3 option(s)
 
----
+## 📋 Prerequisites
 
-## Features ✨
+- Home Assistant `2025.1.0+`
+- HACS / Home Assistant Marketplace (recommended) or manual copy
 
-| Feature | Description |
-|---------|-------------|
-| 🧺 **Basket Sensor** | Monitor the number of available food baskets near your location, with full details as attributes |
-| 📍 **Fairteiler Sensor** | Monitor the number of nearby Fairteiler locations |
-| 📊 **Statistics** | View global, regional, and user-specific Foodsharing statistics (weight saved, rescue missions, etc.) |
-| 👥 **Buddies & Bananas** | Track your buddy count and received thanks (bananas) |
-| 😴 **Sleeping Hat** | Track your active/sleeping status (vacation mode) |
-| 📍 **Geo-Location** | Baskets and Fairteiler points displayed on the HA map with calculated distances |
-| 📅 **Pickup Calendar** | Your upcoming pickups shown as calendar events |
-| 🔔 **Notifications Sensor** | Track unread bell notifications |
-| 💬 **Messages Sensor** | Track unread conversation messages |
-| 🔘 **Basket Buttons** | Request nearby baskets or close your own baskets with one tap |
-| 🔧 **Service Calls** | `foodsharing.request_basket` service for use in automations |
-| 🌍 **Multi-Location** | Add the integration multiple times with different search areas |
-| 🔑 **Keyword Matching** | Filter baskets by keywords and get events when matches are found |
-| 🩺 **HA Repairs** | Automatic repair notifications for authentication failures or API outages |
-| 📊 **Diagnostics** | Built-in diagnostics support with automatic redaction of sensitive data |
-| 🌐 **Translations** | Full English and German translations |
+## 🚀 Quickstart
 
----
+1. Install via **Home Assistant Marketplace (fka HACS)** or copy `custom_components/foodsharing` into your HA `/config/custom_components/`.
+2. Restart Home Assistant.
+3. Go to **Settings → Devices & Services → Add Integration** and select **Foodsharing**.
 
-## 🔌 Recommended Hardware & Ecosystem Links
+## ⚙️ Configuration
 
-| Device / Service | Integration Use Case | Link |
+| Key | Scope | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `email` | `config:user, options:init` | `string/auto` | Email address from your Foodsharing account |
+| `password` | `config:user, config:reauth_confirm, options:init` | `string/auto` | Password from your Foodsharing account |
+| `location` | `config:user, config:extra_location, options:init, options:extra_location_option` | `string/auto` | Location and radius |
+| `distance` | `config:user, options:init` | `string/auto` | Search radius in km |
+| `keywords` | `config:user, options:init` | `string/auto` | Search keywords (comma-separated, optional) |
+| `scan_interval` | `config:user, options:init` | `string/auto` | Scan interval in minutes |
+| `use_beta_api` | `config:user, options:init` | `string/auto` | Use Beta API (beta.foodsharing.de) |
+| `domain` | `config:user, options:init` | `string/auto` | Domain |
+| `code` | `config:totp, options:totp` | `string/auto` | 6-digit TOTP Code |
+| `add_another` | `config:add_location, options:manage_locations` | `string/auto` | Add another location |
+| `remove_locations` | `config:add_location, options:manage_locations` | `string/auto` | Select locations to remove |
+| `privacy_accepted` | `config:privacy` | `string/auto` | I understand and accept this data processing |
+
+## 🔌 Services & Endpoints
+
+**Home Assistant Services:** `foodsharing.close_basket`, `foodsharing.request_basket`
+
+## 🔗 Automatic FaserF Ecosystem Connectors
+
+| Connector | Protocol | Integration |
 | :--- | :--- | :--- |
-| **Home Assistant Green & Official Hardware** | Recommended hardware foundation for local Home Assistant integrations | [Official Device Page →](https://fabiseitz.de/go/ha-hardware) |
-| **Home Assistant Connect ZBT-1 (Zigbee / Thread)** | Local Zigbee2MQTT, ZHA & Matter-over-Thread wireless mesh | [Official Device Page →](https://fabiseitz.de/go/ha-zigbee) |
-
----
-
-<!-- ha-marketplace:exclude-start -->
-## Configuration ⚙️
-
-1. Go to **Settings** → **Devices & Services**.
-2. Click **Add Integration**.
-3. Search for **"Foodsharing.de"**.
-4. Enter your credentials and select a location on the map.
-
-### Configuration Options
-
-| Option | Description | Default |
-|--------|-------------|---------|
-| **Email** | Your Foodsharing.de account email | *required* |
-| **Password** | Your Foodsharing.de account password | *required* |
-| **Location** | Pin on the map to set your search center | HA home location |
-| **Search Radius** | Derived from the map circle radius (in km) | 7 km |
-| **Keywords** | Comma-separated filter keywords (optional) | *empty* |
-| **Scan Interval** | How often to poll the API (in minutes) | 2 min |
-
-> [!TIP]
-> You can add the integration multiple times with different locations to monitor several areas at once.
-
-All options can be changed later via **Settings → Devices & Services → Foodsharing → Configure**.
-
----
-
-## Entities Created 📋
-
-### Sensors
-
-> [!NOTE]
-> Statistics and secondary account sensors (Buddies, Bananas, Sleeping Hat, Region Stats) are **disabled by default** to keep your dashboard clean. You can easily enable them in the Home Assistant entity settings if needed.
-
-| Entity | Type | State | Attributes |
-|--------|------|-------|------------|
-| `sensor.foodsharing_baskets_*` | Sensor | Number of nearby baskets | `baskets` (list), `fairteiler` (list), `basket_count`, `fairteiler_count`, `latitude`, `longitude` |
-| `sensor.foodsharing_fairteiler_*` | Sensor | Number of nearby Fairteiler | `fairteiler` (list), `fairteiler_count`, `latitude`, `longitude` |
-| `sensor.foodsharing_unread_messages` | Sensor | Number of unread messages | `conversations` |
-| `sensor.foodsharing_notifications` | Sensor | Number of unread bell notifications | `notifications` |
-| `sensor.foodsharing_upcoming_pickups` | Sensor | Number of upcoming pickups | `pickups` (list) |
-| `sensor.foodsharing_global_statistics` | Sensor | Total weight saved globally (kg) | `recue_missions`, `foodsavers`, `active_fairteiler`, etc. |
-| `sensor.foodsharing_user_stats_*` | Sensor | Total rescues by user | `weight_saved_kg`, `rating`, `member_since` |
-| `sensor.foodsharing_region_stats_*` | Sensor | Pickups in the user's region this month | `month`, `pickups`, `stores`, `slots`, `foodsavers`, `region_id`, `region_name` |
-| `sensor.foodsharing_buddies_*` | Sensor | Number of buddies | `buddies` (list) |
-| `sensor.foodsharing_bananas_*` | Sensor | Number of received bananas (thanks) | `given` |
-
-> [!TIP]
-> The message sensor exposes the latest message of every unread conversation (`conversations` attribute) and the notification sensor the raw payload of every unread bell (`notifications` attribute). Both end up in the recorder database — add them to `recorder: exclude:` if you would rather not store message texts.
-> Bell `key` and `title` are translation keys, the readable parts are in `payload`.
-
-### Binary Sensors
-
-| Entity | Type | Description |
-|--------|------|-------------|
-| `binary_sensor.foodsharing_sleeping_hat_*` | Binary Sensor | **On** if the user is currently in "sleeping" mode (vacation). |
-
-### Geo-Location Entities
-
-| Entity | Type | State |
-|--------|------|-------|
-| `geo_location.basket_*` | Geo-Location | Distance from search center (km) |
-| `geo_location.fairteiler_*` | Geo-Location | Distance from search center (km) |
-
-### Calendar
-
-| Entity | Type | Description |
-|--------|------|-------------|
-| `calendar.foodsharing_pickups` | Calendar | Your scheduled pickup events |
-
-### Buttons
-
-| Entity | Type | Description |
-|--------|------|-------------|
-| `button.foodsharing_<entry_id>_loc_<idx>_request_basket_<slot>` | Button | **Dynamic**: Requests the N-th available basket (Disabled by default). |
-| `button.foodsharing_<email>_close_basket_<slot>` | Button | **Dynamic**: Closes the N-th own active basket (Disabled by default). |
-
-### Services
-
-| Service | Description | Fields |
-|---------|-------------|--------|
-| `foodsharing.request_basket` | Request a basket by ID | `basket_id` (required), `email` (optional) |
-| `foodsharing.close_basket` | Close your own active basket by ID | `basket_id` (required), `email` (optional) |
-
----
-
-## Basket Sensor Attributes 📦
-
-The basket sensor exposes the full list of baskets as the `baskets` attribute. Each basket in the list contains:
-
-| Key | Description | Example |
-|-----|-------------|---------|
-| `id` | Basket ID | `123456` |
-| `description` | Basket description text | `"Fresh bread and vegetables"` |
-| `available_until` | When the basket expires | `"Sun Feb 23 18:00:00 2025"` |
-| `picture` | Image URL (or `null`) | `"https://foodsharing.de/images/..."` |
-| `latitude` | Basket latitude | `48.1234` |
-| `longitude` | Basket longitude | `11.5678` |
-| `maps` | Google Maps link | `"https://www.google.com/maps/..."` |
-| `keyword_match` | Whether it matches your keywords | `true` / `false` |
-
----
-
-## Events 🔔
-
-The integration fires custom events that you can use as automation triggers:
-
-| Event | Description | Data |
-|-------|-------------|------|
-| `foodsharing_keyword_match` | A new basket matches your keywords | Full basket data |
-| `foodsharing_new_message` | A new unread message arrived | `id`, `title`, `unread`, `author`, `author_id`, `sent_at`, `body` |
-| `foodsharing_new_bell` | A new bell notification | Bell data |
-| `foodsharing_fairteiler_post` | New post on a fairteiler wall | `fairteiler_id`, `fairteiler_name`, `post` |
-
----
-
-## HA-Whatsapp Support
-
-> [!TIP]
-> This integration works perfectly with the [Home Assistant WhatsApp Integration](https://github.com/FaserF/ha-whatsapp) by the same author!
-
----
-
-## Automation Examples 🤖
-
-<details>
-<summary><b>📬 Professional Basket Notification (Telegram/Mobile)</b></summary>
-
-This robust example triggers when the basket count *increases* and handles missing data gracefully. **Note:** For Telegram, the picture link is placed first to ensure it's used for the message preview.
-
-```yaml
-automation:
-  - alias: "Foodsharing: New baskets available"
-    trigger:
-      - platform: state
-        entity_id: sensor.foodsharing_baskets_48_1180_11_6833
-    condition:
-      - condition: template
-        value_template: >
-          {% set to_state = trigger.to_state.state | int(0) %}
-          {% set from_state = trigger.from_state.state | int(0) if trigger.from_state is not none else 0 %}
-          {{ to_state > from_state }}
-    action:
-      - service: telegram_bot.send_message
-        data:
-          target: !secret telegram_group_id
-          parse_mode: html
-          message: |
-            {% set baskets = state_attr(trigger.entity_id, 'baskets') %}
-            {% if baskets and baskets | length > 0 %}
-              {% set b = baskets[0] %}
-              {% if b.picture %}
-              🖼️ <a href="{{ b.picture }}">Preview Image</a>
-              {% endif %}
-
-              🧺 <b>NEW FOOD BASKET {% if b.user_name %}FROM {{ b.user_name | upper | e }} {% endif %}AVAILABLE</b>
-
-              <b>Description:</b>
-              {{ b.description | e }}
-
-              {% if b.available_until and b.available_until != 'Unknown' %}
-              ⏰ <b>Available until:</b> {{ b.available_until | e }}
-              {% endif %}
-
-              ---
-              {% if b.maps and b.maps != 'unavailable' and b.latitude and b.longitude %}
-              📍 <a href="{{ b.maps }}">Open in Google Maps</a>
-              {% endif %}
-              
-              🔗 <a href="https://foodsharing.de/essenskoerbe/{{ b.id }}">Open on Foodsharing.de</a>
-
-              ⚖️ <a href="https://wiki.foodsharing.network/wiki/Verhaltensregeln:Verhaltensregeln_-_Erl%C3%A4uterungen#B)_Verhalten_bei_Abholungen">Foodsharing Conduct Rules</a>
-            {% endif %}
-```
-
-</details>
-
-<details>
-<summary><b>🔑 Detailed Keyword Match Notification</b></summary>
-
-Reacts to the `foodsharing_keyword_match` event for instant notifications including all available data.
-
-```yaml
-automation:
-  - alias: "Foodsharing: Keyword match found"
-    trigger:
-      - platform: event
-        event_type: foodsharing_keyword_match
-    action:
-      - service: notify.mobile_app_your_phone
-        data:
-          title: "🎯 Foodsharing Keyword Match!"
-          message: >
-            {% if trigger.event.data.user_name %}From {{ trigger.event.data.user_name }}: {% endif %}{{ trigger.event.data.description }}
-            {% if trigger.event.data.available_until and trigger.event.data.available_until != 'Unknown' %}
-            (Until {{ trigger.event.data.available_until }})
-            {% endif %}
-          data:
-            {% if trigger.event.data.picture %}
-            image: "{{ trigger.event.data.picture }}"
-            {% endif %}
-            clickAction: "https://foodsharing.de/essenskoerbe/{{ trigger.event.data.id }}"
-```
-
-</details>
-
-<details>
-<summary><b>📋 Detailed basket notification with image</b></summary>
-
-```yaml
-automation:
-  - alias: "Foodsharing: Detailed basket alert"
-    trigger:
-      - platform: numeric_state
-        entity_id: sensor.foodsharing_baskets_48_1180_11_6833
-        above: 0
-    action:
-      - service: notify.mobile_app_your_phone
-        data:
-          title: "🧺 Foodsharing Basket Available"
-          message: >-
-            {% set baskets = state_attr('sensor.foodsharing_baskets_48_1180_11_6833', 'baskets') %}
-            {% if baskets | length > 0 %}
-              {% set b = baskets[0] %}
-              {{ b.description }}
-
-              Available until: {{ b.available_until }}
-
-              {% if b.maps != 'unavailable' %}
-              Maps: {{ b.maps }}
-              {% endif %}
-
-              Link: https://foodsharing.de/essenskoerbe/{{ b.id }}
-            {% endif %}
-          data:
-            image: >-
-              {% set baskets = state_attr('sensor.foodsharing_baskets_48_1180_11_6833', 'baskets') %}
-              {% if baskets | length > 0 and baskets[0].picture %}
-                {{ baskets[0].picture }}
-              {% endif %}
-```
-
-</details>
-
-<details>
-<summary><b>💬 New message notification</b></summary>
-
-```yaml
-automation:
-  - alias: "Foodsharing: New message received"
-    trigger:
-      - platform: event
-        event_type: foodsharing_new_message
-    action:
-      - service: notify.mobile_app_your_phone
-        data:
-          title: "💬 Foodsharing Message"
-          message: "You have a new unread message on Foodsharing.de!"
-```
-
-</details>
-
-<details>
-<summary><b>🔔 Bell notification</b></summary>
-
-```yaml
-automation:
-  - alias: "Foodsharing: New notification"
-    trigger:
-      - platform: numeric_state
-        entity_id: sensor.foodsharing_notifications
-        above: 0
-    action:
-      - service: notify.mobile_app_your_phone
-        data:
-          title: "🔔 Foodsharing"
-          message: >-
-            You have {{ states('sensor.foodsharing_notifications') }} unread notification(s).
-```
-
-</details>
-
-<details>
-<summary><b>📅 Pickup reminder (1 hour before)</b></summary>
-
-```yaml
-automation:
-  - alias: "Foodsharing: Pickup reminder"
-    trigger:
-      - platform: calendar
-        event: start
-        offset: "-01:00:00"
-        entity_id: calendar.foodsharing_pickups
-    action:
-      - service: notify.mobile_app_your_phone
-        data:
-          title: "📅 Upcoming Pickup"
-          message: >-
-            Don't forget your bags! "{{ trigger.calendar_event.summary }}" starts in 1 hour.
-```
-
-</details>
-
-<details>
-<summary><b>🏪 Detailed Fairteiler Update</b></summary>
-
-Notifies you about new posts on a Fairteiler wall (e.g., "Fairteiler is full").
-
-```yaml
-automation:
-  - alias: "Foodsharing: Fairteiler status update"
-    trigger:
-      - platform: event
-        event_type: foodsharing_fairteiler_post
-    action:
-      - service: telegram_bot.send_message
-        data:
-          target: !secret telegram_group_id
-          parse_mode: html
-          message: |
-            📢 <b>NEW ENTRY AT FAIRTEILER</b>
-            
-            🏫 <b>Location:</b> {{ trigger.event.data.fairteiler_name | e }}
-            👤 <b>From:</b> {{ (trigger.event.data.post.user_name if trigger.event.data.post.user_name else 'Unknown') | e }}
-
-            <b>Message:</b>
-            {{ trigger.event.data.post.body | e }}
-
-            ---
-            🔗 <a href="https://foodsharing.de/fairteiler/{{ trigger.event.data.fairteiler_id }}">Open Fairteiler on Foodsharing.de</a>
-            ⚖️ <a href="https://wiki.foodsharing.network/wiki/Verhaltensregeln:Verhaltensregeln_-_Erl%C3%A4uterungen#B)_Verhalten_bei_Abholungen">Conduct Rules</a>
-```
-
-</details>
-
-<details>
-<summary><b>🔧 Request a basket via service call</b></summary>
-
-```yaml
-automation:
-  - alias: "Foodsharing: Auto-request keyword match"
-    trigger:
-      - platform: event
-        event_type: foodsharing_keyword_match
-    action:
-      - service: foodsharing.request_basket
-        data:
-          basket_id: "{{ trigger.event.data.id }}"
-```
-
-</details>
-
----
-
-## Blueprints 📘
-
-A ready-to-use **Pickup Reminder** blueprint is included in the `blueprints/` folder. To install it:
-
-1. Copy `blueprints/automation/foodsharing/pickup_reminder.yaml` to your HA `blueprints/automation/` directory.
-2. Go to **Settings → Automations → Blueprints** and configure it.
-
----
-
-## HA Repairs 🩺
-
-The integration uses Home Assistant's built-in **Repairs** system to notify you of problems:
-
-| Issue | When it appears | What to do |
-|-------|----------------|------------|
-| **Authentication failed** | Your password was changed or credentials expired | Go to integration options and update email/password |
-| **API offline** | Foodsharing.de returns a 503 error | Wait — data resumes automatically when the API recovers |
-
-Repair items appear in **Settings → System → Repairs**.
-
----
-
-## Bug Reporting 🐛
-
-Open an issue at [GitHub Issues](https://github.com/FaserF/ha-foodsharing/issues). Please include a log with debugging enabled.
-
-To enable debug logging, add this to your `configuration.yaml`:
-
-```yaml
-logger:
-  logs:
-    custom_components.foodsharing: debug
-```
-
-Then find the log at **Settings → System → Logs** → search for `foodsharing` → **Load full logs**.
-
----
-
-## API Documentation 📖
-
-This integration is built on the **official Foodsharing.de API**. For more information, technical details, or to explore available endpoints for testing, visit the official [Foodsharing DevDocs](https://devdocs.foodsharing.de).
-
----
-
-## Thanks to 🙏
-
-A huge thanks to the great IT Team from [Foodsharing](https://devdocs.foodsharing.de) for their easy-to-use API and great docs, which made this integration possible!
-<!-- readme:custom-end -->
+| **Home Assistant Supervisor / Core** | `native` | Standardized `faserf-ha-templates` / `faserf-addon-sdk` lifecycle & repairs |
+
+## 🛠️ Troubleshooting
+
+- `2fa_required`: Authentication requires a second factor (2FA)
+- `account_not_activated`: This Foodsharing account is not activated yet. Please confirm the activation email first.
+- `cannot_connect`: Cannot connect
+- `invalid_auth`: Invalid authentication credentials
+- `invalid_totp`: Invalid TOTP code
+- `invalid_url`: Invalid URL format.
+- `no_results`: No matching results found. Please adjust your search.
+- `privacy_required`: Please confirm the data processing notice to continue.
+- `rate_limited`: Too many login attempts. Please wait a few minutes and try again.
+- `timeout`: Connection timed out. Please try again.
+- `unknown`: Unknown error
+
+<!-- readme:auto-end -->
 
 <!-- readme:install-start -->
 <!-- ha-marketplace:exclude-start -->
