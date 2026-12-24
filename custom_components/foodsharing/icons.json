@@ -1,0 +1,6 @@
+{
+  "services": {
+    "request_basket": "mdi:basket-plus",
+    "close_basket": "mdi:basket-check"
+  }
+}

@@ -1,451 +1,230 @@
-# mypy: disable-error-code="attr-defined,unused-ignore,arg-type,return-value,no-redef"
-"""Discovery, parallel probing, caching, selector, and translation helpers for ConfigFlow."""
+"""Credential validation and location helpers for Foodsharing config flow."""
 
-from __future__ import annotations
-
-import asyncio
-import importlib
-import ipaddress
-import os
-import time
-from collections.abc import Awaitable, Callable
-from pathlib import Path
+import logging
 from typing import Any
 
-try:
-    from homeassistant.helpers import selector as _ha_selector
-except ImportError:
-    _ha_selector = None  # type: ignore[assignment]
+import aiohttp
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
-try:
-    from homeassistant.data_entry_flow import section as _ha_section
-except ImportError:
-    _ha_section = None  # type: ignore[assignment]
+from .const import CSRF_COOKIE
+from .helpers import mask_email
 
-if __package__:
-    from . import config_flow_introspection as _cf_introspect
-else:
-    import importlib.util as _importlib_util
-    import sys as _sys
+_LOGGER = logging.getLogger(__name__)
 
-    _intro_path = Path(__file__).with_name("config_flow_introspection.py")
-    _intro_spec = _importlib_util.spec_from_file_location(
-        "config_flow_introspection", _intro_path
-    )
-    if _intro_spec is None or _intro_spec.loader is None:
-        raise ImportError(f"Could not load {_intro_path}")
-    _cf_introspect = _importlib_util.module_from_spec(_intro_spec)
-    _sys.modules["config_flow_introspection"] = _cf_introspect
-    _intro_spec.loader.exec_module(_cf_introspect)
-
-_extract_destinations = _cf_introspect._extract_destinations
-_extract_frequency = _cf_introspect._extract_frequency
-_extract_host = _cf_introspect._extract_host
-_extract_storage = _cf_introspect._extract_storage
-_format_interval = _cf_introspect._format_interval
-_read_manifest = _cf_introspect._read_manifest
-build_privacy_summary = _cf_introspect.build_privacy_summary
-build_start_screen_summary = _cf_introspect.build_start_screen_summary
-format_external_apis = _cf_introspect.format_external_apis
-introspect_integration_package = _cf_introspect.introspect_integration_package
-
-CONF_PRIVACY_ACCEPTED = "privacy_accepted"
-_FALLBACK_CACHE: dict[str, tuple[float, Any]] = {}
-
-STANDARD_FLOW_TRANSLATIONS: dict[str, dict[str, Any]] = {
-    "en": {
-        "step": {
-            "privacy": {
-                "title": "Data Processing & Optional Community Support",
-                "description": (
-                    "**{integration_name}** — Transparency Summary:\n\n"
-                    "- **Data processed:** {data_scope}\n"
-                    "- **External APIs / Data sources:** {external_apis}\n"
-                    "- **Destination:** {destination}\n"
-                    "- **Update frequency:** {frequency}\n"
-                    "- **Local storage:** {storage}\n\n"
-                    "{sentinel_status_hint}"
-                ),
-                "data": {
-                    "privacy_accepted": "I understand and accept this data processing",
-                    "sentinel_issues_opt_in": "Optional: Share redacted error & diagnostic reports via HA Sentinel",
-                    "sentinel_analytics_opt_in": "Optional: Share anonymous usage counters via HA Sentinel",
-                },
-            }
-        },
-        "progress": {
-            "connecting": "Connecting and validating configuration...",
-            "discovering": "Searching for local services and devices...",
-            "searching": "Searching available entries...",
-            "validating": "Validating credentials and fetching metadata...",
-            "authenticating": "Authenticating with service...",
-            "loading": "Loading options and service capabilities...",
-        },
-        "error": {
-            "privacy_required": "Please confirm the data processing notice to continue.",
-            "cannot_connect": "Failed to connect. Please check host, network, or service availability.",
-            "invalid_auth": "Invalid authentication credentials.",
-            "timeout": "Connection timed out. Please try again.",
-            "invalid_url": "Invalid URL format.",
-            "no_results": "No matching results found. Please adjust your search.",
-            "unknown": "Unexpected error occurred.",
-        },
-        "abort": {
-            "already_configured": "This service is already configured.",
-            "reauth_successful": "Re-authentication succeeded.",
-            "reconfigure_successful": "Configuration updated successfully.",
-            "single_instance_allowed": "Only a single instance is supported.",
-            "unknown": "Unexpected error occurred.",
-        },
-    },
-    "de": {
-        "step": {
-            "privacy": {
-                "title": "Datenverarbeitung & Optionale Community-Hilfe",
-                "description": (
-                    "**{integration_name}** — Transparenz-Übersicht:\n\n"
-                    "- **Verarbeitete Daten:** {data_scope}\n"
-                    "- **Externe APIs / Datenquellen:** {external_apis}\n"
-                    "- **Ziel:** {destination}\n"
-                    "- **Aktualisierung:** {frequency}\n"
-                    "- **Lokale Speicherung:** {storage}\n\n"
-                    "{sentinel_status_hint}"
-                ),
-                "data": {
-                    "privacy_accepted": "Ich habe die Datenverarbeitung verstanden und akzeptiere sie",
-                    "sentinel_issues_opt_in": "Optional: Geschwärzte Fehler- & Diagnoseberichte über HA Sentinel teilen",
-                    "sentinel_analytics_opt_in": "Optional: Anonyme Nutzungszähler über HA Sentinel teilen",
-                },
-            }
-        },
-        "progress": {
-            "connecting": "Verbindung wird hergestellt und Konfiguration wird geprüft...",
-            "discovering": "Suche nach lokalen Diensten und Geräten...",
-            "searching": "Suche verfügbare Einträge...",
-            "validating": "Zugangsdaten werden geprüft und Metadaten geladen...",
-            "authenticating": "Authentifizierung läuft...",
-            "loading": "Optionen und Dienstfunktionen werden geladen...",
-        },
-        "error": {
-            "privacy_required": "Bitte bestätige den Datenschutzhinweis, um fortzufahren.",
-            "cannot_connect": "Verbindung fehlgeschlagen. Bitte Host, Netzwerk oder Dienst prüfen.",
-            "invalid_auth": "Ungültige Zugangsdaten.",
-            "timeout": "Zeitüberschreitung bei der Verbindung. Bitte erneut versuchen.",
-            "invalid_url": "Ungültiges URL-Format.",
-            "no_results": "Keine passenden Ergebnisse gefunden. Bitte Suche anpassen.",
-            "unknown": "Ein unerwarteter Fehler ist aufgetreten.",
-        },
-        "abort": {
-            "already_configured": "Dieser Dienst ist bereits eingerichtet.",
-            "reauth_successful": "Erneute Authentifizierung erfolgreich.",
-            "reconfigure_successful": "Konfiguration erfolgreich aktualisiert.",
-            "single_instance_allowed": "Es wird nur eine Instanz unterstützt.",
-            "unknown": "Ein unerwarteter Fehler ist aufgetreten.",
-        },
-    },
-}
-PRIVACY_TRANSLATIONS = STANDARD_FLOW_TRANSLATIONS
+# Results of validate_credentials() that map directly onto a form error key.
+LOGIN_ERRORS = {"cannot_connect", "account_not_activated", "rate_limited"}
 
 
-async def _probe_single_tcp(host: str, port: int, timeout: float) -> bool:
+async def validate_credentials(
+    hass: HomeAssistant,
+    email: str,
+    password: str,
+    totp: str | None = None,
+    use_beta: bool = False,
+    domain: str = "foodsharing_de",
+) -> str | bool | dict[str, Any]:
+    """Validate the user credentials against the foodsharing API.
+
+    Uses an isolated session with its own cookie jar: the shared HA session is
+    used by the running coordinator, and clearing cookies there would drop its
+    live login.
+    """
+    session = async_create_clientsession(hass, auto_cleanup=False)
     try:
-        _, writer = await asyncio.wait_for(
-            asyncio.open_connection(host, port), timeout=timeout
+        return await _validate_credentials(
+            session, email, password, totp, use_beta, domain
         )
-        writer.close()
-        await writer.wait_closed()
-        return True
-    except (OSError, TimeoutError):
+    finally:
+        session.detach()
+
+
+async def _validate_credentials(
+    session: aiohttp.ClientSession,
+    email: str,
+    password: str,
+    totp: str | None = None,
+    use_beta: bool = False,
+    domain: str = "foodsharing_de",
+) -> str | bool | dict[str, Any]:
+    """Run the login flow against the foodsharing API."""
+    base_domain = "foodsharing.de"
+    if domain == "foodsharing_at":
+        base_domain = "foodsharing.at"
+    elif domain == "foodsharing_ch":
+        base_domain = "foodsharing.ch"
+
+    base_url = f"https://beta.{base_domain}" if use_beta else f"https://{base_domain}"
+    login_url = f"{base_url}/api/login"
+    user_agent = (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36"
+    )
+    headers = {
+        "User-Agent": user_agent,
+        "Accept": "application/json",
+        "X-Requested-With": "XMLHttpRequest",
+    }
+    timeout = aiohttp.ClientTimeout(total=15)
+
+    try:
+        # Get CSRF token by hitting /login first
+        async with session.get(
+            f"{base_url}/login", headers={"User-Agent": user_agent}, timeout=timeout
+        ) as login_page:
+            await login_page.text()
+            csrf_token_val = None
+            for cookie in session.cookie_jar:
+                if cookie.key == CSRF_COOKIE:
+                    csrf_token_val = cookie.value
+                    break
+
+            if csrf_token_val:
+                headers["X-CSRF-Token"] = csrf_token_val
+
+        if not totp:
+            current_url = f"{base_url}/api/users/current"
+            async with session.get(
+                current_url, headers=headers, timeout=timeout
+            ) as current_resp:
+                if current_resp.status == 200:
+                    current_data = await current_resp.json()
+                    if isinstance(current_data, dict) and "id" in current_data:
+                        _LOGGER.debug(
+                            "Found existing session for user %s", current_data["id"]
+                        )
+                        return str(current_data["id"])
+    except Exception as err:
+        _LOGGER.debug("Initial setup check failed or timed out: %s", err)
+
+    try:
+        login_payload = {"email": email, "password": password, "rememberMe": True}
+        if totp:
+            login_payload["code"] = totp
+
+        _LOGGER.debug(
+            "Attempting login for %s (TOTP: %s, Beta: %s)",
+            mask_email(email),
+            "Yes" if totp else "No",
+            use_beta,
+        )
+        async with session.post(
+            login_url, json=login_payload, timeout=timeout, headers=headers
+        ) as response:
+            if response.status == 200:
+                body = None
+                try:
+                    body = await response.json()
+                except Exception as err:
+                    _LOGGER.debug("Failed to parse login JSON response: %s", err)
+
+                user_id = None
+                if isinstance(body, dict):
+                    user_id = body.get("id") or (body.get("user") or {}).get("id")
+
+                if not user_id:
+                    try:
+                        current_url = f"{base_url}/api/users/current"
+                        async with session.get(
+                            current_url, headers=headers, timeout=timeout
+                        ) as current_resp:
+                            if current_resp.status == 200:
+                                current_data = await current_resp.json()
+                                user_id = current_data.get("id")
+                    except Exception as err:
+                        _LOGGER.debug("Failed to fetch current user ID: %s", err)
+
+                _LOGGER.debug(
+                    "Login successful for %s, user_id: %s",
+                    mask_email(email),
+                    user_id,
+                )
+                return str(user_id) if user_id else "unknown_user"
+
+            if response.status == 409:
+                _LOGGER.warning(
+                    "Login failed for %s: account is not activated", mask_email(email)
+                )
+                return "account_not_activated"
+
+            if response.status == 429:
+                _LOGGER.warning(
+                    "Login failed for %s: rate limited by the backend",
+                    mask_email(email),
+                )
+                return "rate_limited"
+
+            if response.status >= 500:
+                body = await response.text()
+                _LOGGER.warning(
+                    "Login failed for %s: backend error %s: %s",
+                    mask_email(email),
+                    response.status,
+                    body[:200],
+                )
+                return "cannot_connect"
+
+            if response.status in (400, 401, 403):
+                try:
+                    body = await response.json()
+                    is_2fa = isinstance(body, dict) and (
+                        body.get("code") == "2fa_required"
+                        or "2FA required" in body.get("message", "")
+                        or (totp and "code" in body.get("message", ""))
+                    )
+
+                    if is_2fa:
+                        _LOGGER.debug(
+                            "2FA challenge for %s (TOTP provided: %s)",
+                            mask_email(email),
+                            "Yes" if totp else "No",
+                        )
+                        return {"2fa_required": True}
+                    _LOGGER.warning(
+                        "Login failed (%s) for %s: %s",
+                        response.status,
+                        mask_email(email),
+                        body,
+                    )
+                except Exception as err:
+                    text = await response.text()
+                    _LOGGER.warning(
+                        "Login failed (%s) for %s with non-JSON body (%s): %s",
+                        response.status,
+                        mask_email(email),
+                        err,
+                        text,
+                    )
+                return False
+
+            body = await response.text()
+            _LOGGER.warning(
+                "Login failed with status %s for %s: %s",
+                response.status,
+                mask_email(email),
+                body,
+            )
+            return False
+    except (TimeoutError, aiohttp.ClientError) as err:
+        _LOGGER.error(
+            "Error validating credentials for %s (network/timeout): %s",
+            mask_email(email),
+            err,
+        )
+        return "cannot_connect"
+    except Exception as err:
+        _LOGGER.exception(
+            "Unexpected error validating credentials for %s: %s",
+            mask_email(email),
+            err,
+        )
         return False
 
 
-async def probe_candidate_hosts(
-    candidates: list[str], port: int, timeout: float = 0.5
-) -> str | None:
-    """Probe candidate hostnames in parallel and return the highest-priority reachable host."""
-    cleaned = [c.strip() for c in candidates if c and c.strip()]
-    if not cleaned:
-        return None
-    results = await asyncio.gather(
-        *(_probe_single_tcp(host, port, timeout) for host in cleaned),
-        return_exceptions=True,
-    )
-    for host, ok in zip(cleaned, results, strict=False):
-        if ok is True:
-            return host
-    return None
-
-
-async def probe_candidate_urls(
-    session: Any, urls: list[str], *, health_path: str = "", timeout: float = 1.5
-) -> list[str]:
-    """Probe candidate HTTP(S) base URLs in parallel and return reachable URLs in priority order."""
-    if session is None or not urls:
-        return []
-    import aiohttp
-
-    cleaned = [parse_url_input(u) for u in urls if u and u.strip()]
-
-    async def _check(base_url: str) -> str | None:
-        target = (
-            f"{base_url.rstrip('/')}/{health_path.lstrip('/')}"
-            if health_path
-            else base_url
-        )
-        try:
-            async with session.get(
-                target, timeout=aiohttp.ClientTimeout(total=timeout)
-            ) as resp:
-                if resp.status < 500:
-                    return base_url
-        except Exception:  # noqa: BLE001
-            return None
-        return None
-
-    results = await asyncio.gather(
-        *(_check(u) for u in cleaned), return_exceptions=True
-    )
-    return [r for r in results if isinstance(r, str)]
-
-
-def parse_url_input(raw: str, default_scheme: str = "http") -> str:
-    """Normalize a user-entered host or URL string without trailing slash."""
-    val = raw.strip()
-    if not val:
-        return ""
-    if "://" not in val:
-        val = f"{default_scheme}://{val}"
-    return val.rstrip("/")
-
-
-async def async_get_lan_gateways(hass: Any) -> list[str]:
-    """Return likely LAN gateway IPv4 addresses (.1 / .254) from enabled HA adapters."""
-    if hass is None:
-        return []
-    try:
-        net_mod = importlib.import_module("homeassistant.components." + "network")
-        adapters = await net_mod.async_get_adapters(hass)
-    except Exception as err:
-        if not isinstance(err, (ImportError, AttributeError, RuntimeError)):
-            raise
-        return []
-    gateways: list[str] = []
-    for adapter in adapters or []:
-        if not isinstance(adapter, dict) or not adapter.get("enabled"):
-            continue
-        for ipv4 in adapter.get("ipv4") or []:
-            try:
-                iface = ipaddress.IPv4Interface(
-                    f"{ipv4['address']}/{ipv4['network_prefix']}"
-                )
-            except (KeyError, ValueError):
-                continue
-            net = iface.network
-            if iface.is_loopback or iface.is_link_local or net.prefixlen > 30:
-                continue
-            for cand in (str(net[1]), str(net[-2])):
-                if cand != str(iface.ip) and cand not in gateways:
-                    gateways.append(cand)
-    return gateways
-
-
-async def async_discover_local_service(
-    hass: Any,
-    *,
-    addon_slugs: tuple[str, ...] = (),
-    candidate_hosts: tuple[str, ...] = (),
-    port: int | None = None,
-    health_path: str = "",
-    companion_domains: dict[str, tuple[str, ...]] | None = None,
-    timeout: float = 1.0,
-) -> dict[str, Any]:
-    """Run Supervisor add-on lookup, companion discovery, and parallel host probing concurrently."""
-    companions = discover_companion_entries(hass, companion_domains)
-
-    async def _find_addon() -> dict[str, Any] | None:
-        token = os.environ.get("SUPERVISOR_TOKEN", "").strip()
-        if not addon_slugs or not token or hass is None:
-            return None
-        try:
-            import aiohttp
-            from homeassistant.helpers.aiohttp_client import async_get_clientsession
-
-            session = async_get_clientsession(hass)
-            async with session.get(
-                "http://supervisor/addons",
-                headers={"Authorization": f"Bearer {token}"},
-                timeout=aiohttp.ClientTimeout(total=min(timeout + 1.5, 4.0)),
-            ) as resp:
-                if resp.status != 200:
-                    return None
-                payload = await resp.json()
-            addons = (payload.get("data") or {}).get("addons") or []
-            slug_low = {s.lower() for s in addon_slugs}
-            for addon in addons:
-                slug = str(addon.get("slug") or "").lower()
-                if any(
-                    slug == s or slug.endswith((f"_{s}", f"-{s}")) for s in slug_low
-                ):
-                    return {
-                        "slug": addon.get("slug"),
-                        "name": addon.get("name") or addon.get("slug"),
-                        "host": str(addon.get("slug") or "").replace("_", "-"),
-                        "state": addon.get("state", "unknown"),
-                    }
-        except Exception:  # noqa: BLE001
-            return None
-        return None
-
-    async def _probe() -> str | None:
-        if not candidate_hosts or port is None:
-            return None
-        return await probe_candidate_hosts(list(candidate_hosts), port, timeout=timeout)
-
-    addon_info, reachable_host = await asyncio.gather(_find_addon(), _probe())
-    suggested_url, source = "", ""
-    if addon_info and port is not None:
-        suggested_url, source = (
-            f"http://{addon_info['host']}:{port}",
-            f"supervisor:{addon_info['slug']}",
-        )
-    elif reachable_host and port is not None:
-        suggested_url, source = f"http://{reachable_host}:{port}", "probe"
-    elif companions:
-        first_domain, fields = next(iter(companions.items()))
-        for key in ("api_url", "url", "host"):
-            if fields.get(key):
-                suggested_url, source = str(fields[key]), f"companion:{first_domain}"
-                break
-    return {
-        "addon": addon_info,
-        "reachable_host": reachable_host,
-        "companions": companions,
-        "suggested_url": suggested_url,
-        "source": source,
-        "health_path": health_path,
-    }
-
-
-async def async_cached_lookup(
-    hass: Any,
-    domain: str,
-    key: str,
-    fetcher: Callable[[], Awaitable[Any]],
-    *,
-    ttl: float = 300.0,
-) -> Any:
-    """Cache slow flow lookups (station catalogs, games, stores) in memory with TTL."""
-    now = time.monotonic()
-    store = (
-        hass.data.setdefault(f"_{domain}_flow_lookup_cache", {})
-        if hass is not None and isinstance(getattr(hass, "data", None), dict)
-        else _FALLBACK_CACHE
-    )
-    cache_key = f"{domain}:{key}"
-    cached = store.get(cache_key)
-    if cached is not None and (now - cached[0]) < ttl:
-        return cached[1]
-    result = await fetcher()
-    store[cache_key] = (now, result)
-    return result
-
-
-def read_local_api_token(token_filename: str = ".api_token") -> str:
-    """Read local shared API token from /data when running inside Supervisor/HA."""
-    data_dir = "/data" if os.name != "nt" else os.path.abspath("data")
-    token_path = os.path.join(data_dir, token_filename)
-    if not os.path.isfile(token_path):
-        return ""
-    try:
-        with open(token_path, encoding="utf-8") as handle:
-            return handle.read().strip()
-    except OSError:
-        return ""
-
-
-def normalize_hassio_discovery(discovery_info: Any) -> dict[str, Any]:
-    """Normalize Hass.io Supervisor discovery info across HA versions."""
-    config = getattr(discovery_info, "config", None)
-    if config is None and isinstance(discovery_info, dict):
-        config = discovery_info.get("config", discovery_info)
-    return dict(config) if isinstance(config, dict) else {}
-
-
-if __package__:
-    from .config_flow_selectors import (
-        async_ensure_application_credentials,
-        build_boolean_selector,
-        build_number_selector,
-        build_panel_deep_link,
-        build_password_selector,
-        build_section,
-        build_select_selector,
-        build_text_selector,
-        build_url_selector,
-        discover_companion_entries,
-        is_hassio_environment,
-        map_connection_error,
-    )
-else:
-    import importlib.util as _iu
-    import sys as _sys
-
-    _sel_path = Path(__file__).with_name("config_flow_selectors.py")
-    _sel_spec = _iu.spec_from_file_location("config_flow_selectors", _sel_path)
-    if _sel_spec is None or _sel_spec.loader is None:
-        raise ImportError(f"Could not load {_sel_path}")
-    _sel_mod = _iu.module_from_spec(_sel_spec)
-    _sys.modules["config_flow_selectors"] = _sel_mod
-    _sel_spec.loader.exec_module(_sel_mod)
-    for _name in (
-        "async_ensure_application_credentials",
-        "build_boolean_selector",
-        "build_number_selector",
-        "build_panel_deep_link",
-        "build_password_selector",
-        "build_section",
-        "build_select_selector",
-        "build_text_selector",
-        "build_url_selector",
-        "discover_companion_entries",
-        "is_hassio_environment",
-        "map_connection_error",
-    ):
-        globals()[_name] = getattr(_sel_mod, _name)
-
-
-__all__ = [
-    "CONF_PRIVACY_ACCEPTED",
-    "PRIVACY_TRANSLATIONS",
-    "STANDARD_FLOW_TRANSLATIONS",
-    "_extract_destinations",
-    "_extract_frequency",
-    "_extract_host",
-    "_extract_storage",
-    "_format_interval",
-    "_read_manifest",
-    "async_cached_lookup",
-    "async_discover_local_service",
-    "async_ensure_application_credentials",
-    "async_get_lan_gateways",
-    "build_boolean_selector",
-    "build_number_selector",
-    "build_panel_deep_link",
-    "build_password_selector",
-    "build_privacy_summary",
-    "build_section",
-    "build_select_selector",
-    "build_start_screen_summary",
-    "build_text_selector",
-    "build_url_selector",
-    "discover_companion_entries",
-    "format_external_apis",
-    "introspect_integration_package",
-    "is_hassio_environment",
-    "map_connection_error",
-    "normalize_hassio_discovery",
-    "parse_url_input",
-    "probe_candidate_hosts",
-    "probe_candidate_urls",
-    "read_local_api_token",
-]
+def _location_to_dict(location: dict[str, Any]) -> dict[str, Any]:
+    """Convert a HA LocationSelector value to our storage format."""
+    lat = location.get("latitude", 0)
+    lon = location.get("longitude", 0)
+    radius_meters = location.get("radius", 7000)
+    dist = round(radius_meters / 1000.0, 1)
+    return {"latitude": lat, "longitude": lon, "distance": dist}
