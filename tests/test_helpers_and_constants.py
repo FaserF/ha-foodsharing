@@ -118,35 +118,44 @@ def test_location_to_dict() -> None:
     }
 
 
-def test_config_flow_helpers_pure_functions(tmp_path: Path, monkeypatch) -> None:
+def test_config_flow_helpers_pure_functions(tmp_path: Path) -> None:
     assert config_flow_helpers.parse_url_input("example.com") == "http://example.com"
-    assert config_flow_helpers.parse_url_input("https://example.com/") == "https://example.com"
+    assert (
+        config_flow_helpers.parse_url_input("https://example.com/")
+        == "https://example.com"
+    )
     assert config_flow_helpers.parse_url_input("") == ""
 
     assert config_flow_helpers.normalize_hassio_discovery(None) == {}
-    assert config_flow_helpers.normalize_hassio_discovery(
-        {"host": "127.0.0.1", "port": 8080}
-    )["host"] == "127.0.0.1"
+    assert (
+        config_flow_helpers.normalize_hassio_discovery(
+            {"host": "127.0.0.1", "port": 8080}
+        )["host"]
+        == "127.0.0.1"
+    )
 
     token_file = tmp_path / ".api_token"
     token_file.write_text("abc123\n", encoding="utf-8")
     token_str = str(token_file)
     missing_str = str(tmp_path / "missing")
-    monkeypatch.setattr(
-        config_flow_helpers.os.path,
-        "join",
-        lambda *_parts: token_str,
-    )
-    assert config_flow_helpers.read_local_api_token(".api_token") == "abc123"
-    monkeypatch.setattr(
-        config_flow_helpers.os.path,
-        "join",
-        lambda *_parts: missing_str,
-    )
-    assert config_flow_helpers.read_local_api_token("missing") == ""
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(
+            config_flow_helpers.os.path,
+            "join",
+            lambda *_parts: token_str,
+        )
+        assert config_flow_helpers.read_local_api_token(".api_token") == "abc123"
+        mp.setattr(
+            config_flow_helpers.os.path,
+            "join",
+            lambda *_parts: missing_str,
+        )
+        assert config_flow_helpers.read_local_api_token("missing") == ""
 
     assert isinstance(config_flow_helpers.is_hassio_environment(MagicMock()), bool)
-    assert config_flow_helpers.map_connection_error(TimeoutError("t")) == "cannot_connect"
+    assert (
+        config_flow_helpers.map_connection_error(TimeoutError("t")) == "cannot_connect"
+    )
     assert config_flow_helpers.build_boolean_selector() is not None
     assert config_flow_helpers.build_number_selector(1, 10) is not None
     assert config_flow_helpers.build_select_selector(["a", "b"]) is not None
