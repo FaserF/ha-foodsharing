@@ -12,7 +12,7 @@ from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
 from .config_flow_base import BaseConfigFlow
-from .config_flow_helpers import (
+from .config_flow_constants import (
     LOGIN_ERRORS,
     _location_to_dict,
     _validate_credentials,
