@@ -1,14 +1,14 @@
 <!-- readme:header-start -->
 <!-- ha-marketplace:exclude-start -->
 <p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=03a9f4&height=200&section=header&text=Foodsharing&fontSize=44&fontColor=ffffff&fontAlignY=40&desc=Homeassistant%20Integration%20for%20foodsharing.de&descAlignY=68&descSize=18" alt="Foodsharing Banner" width="100%">
+  <img src="https://opengraph.githubassets.com/1/FaserF/ha-foodsharing" alt="Foodsharing Banner" width="100%">
 </p>
 <!-- ha-marketplace:exclude-end -->
 
 # Foodsharing
 
 <!-- ha-marketplace:exclude-start -->
-[![CI](https://github.com/FaserF/ha-foodsharing/actions/workflows/ci.yml/badge.svg)](https://github.com/FaserF/ha-foodsharing/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/FaserF/ha-foodsharing/ci.yml?label=CI&style=flat-square)](https://github.com/FaserF/ha-foodsharing/actions/workflows/ci.yml)
 [![Downloads (Current release)](https://img.shields.io/github/downloads/FaserF/ha-foodsharing/latest/foodsharing.zip?label=Downloads%20(Current%20release)&style=flat-square)](https://github.com/FaserF/ha-foodsharing/releases)
 [![GitHub Release](https://img.shields.io/github/v/release/FaserF/ha-foodsharing?style=flat-square)](https://github.com/FaserF/ha-foodsharing/releases)
 [![License](https://img.shields.io/github/license/FaserF/ha-foodsharing.svg?style=flat-square)](LICENSE)
@@ -21,16 +21,13 @@ Homeassistant Integration for foodsharing.de
 
 ## 🧭 Quick Links
 
-| | | | |
-| :--- | :--- | :--- | :--- |
-| [📖 Docs](https://faserf.github.io/ha-foodsharing/) | [✨ Features](#-features) | [📦 Installation](#-installation) | [🐛 Issues](https://github.com/FaserF/ha-foodsharing/issues) |
-| [🏠 All HA Projects](https://fabiseitz.de/ha) | [🤝 Contributing](#-contributing) | [❤️ Support](#-support-this-project) | [📄 License](#-license) |
+[📖 Docs](https://faserf.github.io/ha-foodsharing/) · [✨ Features](#-features) · [📦 Installation](#-installation) · [🐛 Issues](https://github.com/FaserF/ha-foodsharing/issues) · [🏠 All HA Projects](https://fabiseitz.de/ha) · [🤝 Contributing](#-contributing) · [❤️ Support](#-support-this-project) · [📄 License](#-license)
 <!-- readme:header-end -->
 
 <!-- readme:docs-start -->
-## 📖 Documentation & Guides
+## 📖 Website, Live Demo & Documentation
 
-> Browse the interactive documentation UI at **[https://faserf.github.io/ha-foodsharing/](https://faserf.github.io/ha-foodsharing/)** — featuring full-text search, dark/light mode, configuration guides, and FAQ.
+> Explore the website & interactive documentation at **[https://faserf.github.io/ha-foodsharing/](https://faserf.github.io/ha-foodsharing/)** — featuring full-text search, dark/light mode, configuration guides, and FAQ.
 
 [🛡️ Security](https://faserf.github.io/ha-foodsharing/security/)
 <!-- readme:docs-end -->
