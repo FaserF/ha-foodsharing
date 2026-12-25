@@ -3,6 +3,7 @@
 import logging
 from typing import Any
 
+import aiohttp
 from homeassistant.components.button import ButtonEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
@@ -229,7 +230,9 @@ class FoodsharingRequestSlotButton(
         url = f"{self.coordinator.base_url}/api/baskets/{basket_id}/request"
         try:
             async with self.coordinator.session.post(
-                url, headers=self.coordinator.authenticated_headers
+                url,
+                headers=self.coordinator.authenticated_headers,
+                timeout=aiohttp.ClientTimeout(total=20),
             ) as response:
                 if response.status == 200:
                     _LOGGER.info("Successfully requested basket %s", basket_id)
@@ -324,7 +327,9 @@ class FoodsharingCloseSlotButton(
         url = f"{self.coordinator.base_url}/api/baskets/{basket_id}/close"
         try:
             async with self.coordinator.session.post(
-                url, headers=self.coordinator.authenticated_headers
+                url,
+                headers=self.coordinator.authenticated_headers,
+                timeout=aiohttp.ClientTimeout(total=20),
             ) as response:
                 if response.status == 200:
                     _LOGGER.info("Successfully closed own basket %s", basket_id)

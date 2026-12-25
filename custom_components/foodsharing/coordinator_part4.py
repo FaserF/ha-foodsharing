@@ -191,7 +191,9 @@ class _FoodsharingCoordinatorPart4Mixin:
         try:
             # Hit /login to ensure we get the right cookies
             async with self.session.get(
-                f"{self.base_url}/login", headers={"User-Agent": self._user_agent}
+                f"{self.base_url}/login",
+                headers={"User-Agent": self._user_agent},
+                timeout=aiohttp.ClientTimeout(total=20),
             ) as response:
                 await response.text()
                 token = self._get_csrf_token_from_jar()

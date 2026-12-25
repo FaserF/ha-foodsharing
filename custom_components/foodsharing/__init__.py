@@ -3,6 +3,7 @@
 import logging
 from typing import Any
 
+import aiohttp
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
@@ -122,7 +123,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             url = f"{coordinator.base_url}/api/baskets/{basket_id}/request"
             try:
                 async with coordinator.session.post(
-                    url, headers=coordinator.authenticated_headers
+                    url,
+                    headers=coordinator.authenticated_headers,
+                    timeout=aiohttp.ClientTimeout(total=20),
                 ) as response:
                     if response.status == 200:
                         _LOGGER.info(
@@ -179,7 +182,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             url = f"{coordinator.base_url}/api/baskets/{basket_id}/close"
             try:
                 async with coordinator.session.post(
-                    url, headers=coordinator.authenticated_headers
+                    url,
+                    headers=coordinator.authenticated_headers,
+                    timeout=aiohttp.ClientTimeout(total=20),
                 ) as response:
                     if response.status == 200:
                         _LOGGER.info(
