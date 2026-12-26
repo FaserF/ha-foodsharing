@@ -102,9 +102,12 @@ async def test_request_button_press(mock_coordinator, mock_entry):
 
     await button.async_press()
 
+    import aiohttp
+
     mock_coordinator.session.post.assert_called_once_with(
         "https://foodsharing.de/api/baskets/basket_1/request",
         headers={"Authorization": "Bearer test"},
+        timeout=aiohttp.ClientTimeout(total=20),
     )
     mock_coordinator.async_request_refresh.assert_called_once()
 
@@ -137,8 +140,11 @@ async def test_close_button_press(mock_coordinator):
 
     await button.async_press()
 
+    import aiohttp
+
     mock_coordinator.session.post.assert_called_once_with(
         "https://foodsharing.de/api/baskets/own_1/close",
         headers={"Authorization": "Bearer test"},
+        timeout=aiohttp.ClientTimeout(total=20),
     )
     mock_coordinator.async_request_refresh.assert_called_once()
