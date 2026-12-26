@@ -8,7 +8,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
 from .const import CSRF_COOKIE
-from .helpers import mask_email
+from .helpers import format_exception, mask_email, summarize_http_error
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -160,7 +160,7 @@ async def _validate_credentials(
                     "Login failed for %s: backend error %s: %s",
                     mask_email(email),
                     response.status,
-                    body[:200],
+                    summarize_http_error(body),
                 )
                 return "cannot_connect"
 
@@ -184,7 +184,7 @@ async def _validate_credentials(
                         "Login failed (%s) for %s: %s",
                         response.status,
                         mask_email(email),
-                        body,
+                        summarize_http_error(str(body)),
                     )
                 except Exception as err:
                     text = await response.text()
@@ -192,8 +192,8 @@ async def _validate_credentials(
                         "Login failed (%s) for %s with non-JSON body (%s): %s",
                         response.status,
                         mask_email(email),
-                        err,
-                        text,
+                        format_exception(err),
+                        summarize_http_error(text),
                     )
                 return False
 
@@ -202,14 +202,14 @@ async def _validate_credentials(
                 "Login failed with status %s for %s: %s",
                 response.status,
                 mask_email(email),
-                body,
+                summarize_http_error(body),
             )
             return False
     except (TimeoutError, aiohttp.ClientError) as err:
         _LOGGER.error(
             "Error validating credentials for %s (network/timeout): %s",
             mask_email(email),
-            err,
+            format_exception(err),
         )
         return "cannot_connect"
     except Exception as err:

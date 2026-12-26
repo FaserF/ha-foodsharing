@@ -369,11 +369,11 @@ class BaseOptionsFlow(ProgressFlowMixin, _OPTIONS_FLOW_BASE):  # type: ignore[va
 
     @property
     def _entry(self) -> Any:
-        try:
+        from contextlib import suppress
+
+        with suppress(AttributeError, ValueError):
             if self.config_entry is not None:
                 return self.config_entry
-        except (AttributeError, ValueError):
-            pass
         return getattr(self, "_legacy_config_entry", None)
 
     def get_option(self, key: str, default: Any = None) -> Any:

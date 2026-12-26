@@ -35,11 +35,32 @@ from .const import (
     DOMAIN,
     SESSION_COOKIE,
 )
-from .helpers import mask_email
+from .helpers import format_exception, mask_email
 
 _LOGGER = logging.getLogger(__name__)
 MAX_FAIRTEILER_DETAILS = 25
 MAX_MESSAGE_PREVIEW = 500
+
+
+def _read_session_file(path: str) -> Any:
+    """Read a persisted session JSON file (executed in executor)."""
+    if not os.path.exists(path):
+        return None
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception as err:
+        _LOGGER.warning(
+            "Could not load session file %s: %s", path, format_exception(err)
+        )
+        return None
+
+
+def _write_session_file(path: str, data: dict[str, Any]) -> None:
+    """Write a persisted session JSON file (executed in executor)."""
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f)
+
 
 from .coordinator import AuthenticationFailed  # noqa: E402
 
@@ -56,6 +77,7 @@ class _FoodsharingCoordinatorPart4Mixin:
         from homeassistant.core import HomeAssistant
 
         _fetch_all_data: Any
+        _2fa_pending: bool
         _session_file: str
         _user_agent: str
         email: str
@@ -91,20 +113,9 @@ class _FoodsharingCoordinatorPart4Mixin:
 
     async def async_load_session(self) -> None:
         """Load session cookies and metadata from file."""
-
-        def load() -> Any:
-            if not os.path.exists(self._session_file):
-                return None
-            try:
-                with open(self._session_file, encoding="utf-8") as f:
-                    return json.load(f)
-            except Exception as e:
-                _LOGGER.warning(
-                    "Could not load session file %s: %s", self._session_file, e
-                )
-                return None
-
-        data = await self.hass.async_add_executor_job(load)
+        data = await self.hass.async_add_executor_job(
+            _read_session_file, self._session_file
+        )
         if not data:
             return
 
@@ -118,11 +129,11 @@ class _FoodsharingCoordinatorPart4Mixin:
                     self._restore_cookies(cookies_data)
                 _LOGGER.debug(
                     "Loaded persisted session for %s (User ID: %s)",
-                    self.email,
+                    mask_email(self.email),
                     self.user_id,
                 )
         except Exception as e:
-            _LOGGER.warning("Error processing loaded session: %s", e)
+            _LOGGER.warning("Error processing loaded session: %s", format_exception(e))
 
     async def async_save_session(self) -> None:
         """Save session cookies and metadata to file."""
@@ -146,14 +157,12 @@ class _FoodsharingCoordinatorPart4Mixin:
                 "updated_at": datetime.now(UTC).isoformat(),
             }
 
-            def save() -> None:
-                with open(self._session_file, "w", encoding="utf-8") as f:
-                    json.dump(data, f)
-
-            await self.hass.async_add_executor_job(save)
-            _LOGGER.debug("Saved session for %s", self.email)
+            await self.hass.async_add_executor_job(
+                _write_session_file, self._session_file, data
+            )
+            _LOGGER.debug("Saved session for %s", mask_email(self.email))
         except Exception as e:
-            _LOGGER.warning("Could not save session file: %s", e)
+            _LOGGER.warning("Could not save session file: %s", format_exception(e))
 
     def _cookie_domain(self) -> str:
         """Return the cookie domain the backend uses (e.g. '.foodsharing.de').
@@ -203,7 +212,7 @@ class _FoodsharingCoordinatorPart4Mixin:
                 else:
                     _LOGGER.debug("No %s cookie found on /login", CSRF_COOKIE)
         except Exception as e:
-            _LOGGER.error("Failed to fetch CSRF token: %s", e)
+            _LOGGER.error("Failed to fetch CSRF token: %s", format_exception(e))
 
     def add_entry(self, entry: config_entries.ConfigEntry) -> None:
         """Add a config entry to this coordinator."""
@@ -263,21 +272,32 @@ class _FoodsharingCoordinatorPart4Mixin:
         """Fetch data from API endpoint."""
         try:
             data = await self._fetch_all_data()
+            self._2fa_pending = False
             async_delete_issue(self.hass, DOMAIN, f"auth_failed_{self.email}")
             return data
         except AuthenticationFailed as err:
-            _LOGGER.warning("AuthenticationFailed: %s, attempting re-login.", err)
-            login_res = await self.login()
-            if login_res is True:
-                async_delete_issue(self.hass, DOMAIN, f"auth_failed_{self.email}")
-                return await self._fetch_all_data()
-            if login_res == "2fa_required":
-                _LOGGER.info(
-                    "2FA required for %s, starting re-auth flow.",
+            if getattr(self, "_2fa_pending", False):
+                _LOGGER.debug(
+                    "Skipping re-login for %s while 2FA re-authentication is pending.",
                     mask_email(self.email),
                 )
                 raise ConfigEntryAuthFailed(
-                    "2FA required for Foodsharing account"
+                    "2FA required for Foodsharing account; complete re-authentication in Home Assistant."
+                ) from err
+            _LOGGER.warning("AuthenticationFailed: %s, attempting re-login.", err)
+            login_res = await self.login()
+            if login_res is True:
+                self._2fa_pending = False
+                async_delete_issue(self.hass, DOMAIN, f"auth_failed_{self.email}")
+                return await self._fetch_all_data()
+            if login_res == "2fa_required":
+                self._2fa_pending = True
+                _LOGGER.info(
+                    "2FA required for %s, starting re-auth flow (automatic login retries paused).",
+                    mask_email(self.email),
+                )
+                raise ConfigEntryAuthFailed(
+                    "2FA required for Foodsharing account; complete re-authentication in Home Assistant."
                 ) from err
 
             async_create_issue(
@@ -292,11 +312,11 @@ class _FoodsharingCoordinatorPart4Mixin:
             raise ConfigEntryAuthFailed("Authentication failed during retry.") from err
         except (TimeoutError, aiohttp.ClientError) as err:
             raise UpdateFailedUnreachable(
-                f"Foodsharing API unreachable ({type(err).__name__}): {err}"
+                f"Foodsharing API unreachable ({format_exception(err)})"
             ) from err
         except UpdateFailed:
             raise
         except Exception as err:
             raise UpdateFailed(
-                f"Unexpected error communicating with API ({type(err).__name__}): {err}"
+                f"Unexpected error communicating with API ({format_exception(err)})"
             ) from err

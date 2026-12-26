@@ -71,8 +71,8 @@ class OptionsFlowHandler(BaseOptionsFlow):  # type: ignore[misc]
                     use_beta=new_use_beta,
                     domain=new_domain,
                 )
-                if is_valid == "cannot_connect":
-                    errors["base"] = "cannot_connect"
+                if isinstance(is_valid, str) and is_valid in LOGIN_ERRORS:
+                    errors["base"] = is_valid
                 elif isinstance(is_valid, dict) and is_valid.get("2fa_required"):
                     self._user_input = user_input
                     if CONF_LOCATION in user_input:

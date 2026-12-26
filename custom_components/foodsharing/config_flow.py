@@ -158,9 +158,10 @@ class FoodsharingConfigFlow(BaseConfigFlow, domain=DOMAIN):  # type: ignore[call
             email = self._user_input[CONF_EMAIL]
             password = user_input[CONF_PASSWORD]
             use_beta = self._user_input.get(CONF_USE_BETA_API, False)
+            domain = self._user_input.get(CONF_DOMAIN, "foodsharing_de")
 
             res = await validate_credentials(
-                self.hass, email, password, use_beta=use_beta
+                self.hass, email, password, use_beta=use_beta, domain=domain
             )
             if isinstance(res, str) and res in LOGIN_ERRORS:
                 errors["base"] = res
@@ -190,6 +191,85 @@ class FoodsharingConfigFlow(BaseConfigFlow, domain=DOMAIN):  # type: ignore[call
             errors=errors,
         )
 
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
+        """Handle reconfiguration of credentials and connection settings."""
+        entry = self._get_reconfigure_entry()
+        current = {**entry.data, **entry.options}
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            email = user_input[CONF_EMAIL]
+            password = user_input[CONF_PASSWORD]
+            use_beta = user_input.get(CONF_USE_BETA_API, False)
+            domain = user_input.get(CONF_DOMAIN, "foodsharing_de")
+
+            res = await validate_credentials(
+                self.hass, email, password, use_beta=use_beta, domain=domain
+            )
+            if isinstance(res, str) and res in LOGIN_ERRORS:
+                errors["base"] = res
+            elif isinstance(res, dict) and res.get("2fa_required"):
+                self._user_input = {**entry.data, **user_input}
+                return await self.async_step_totp()
+            elif not res:
+                errors["base"] = "invalid_auth"
+            else:
+                new_data = {**entry.data, **user_input}
+                new_data.pop(CONF_TOTP, None)
+                return self.async_update_reload_and_abort(
+                    entry,
+                    title=email,
+                    data=new_data,
+                    reason="reconfigure_successful",
+                )
+
+        data_schema = vol.Schema(
+            {
+                vol.Required(CONF_EMAIL, default=current.get(CONF_EMAIL, "")): str,
+                vol.Required(
+                    CONF_PASSWORD, default=current.get(CONF_PASSWORD, "")
+                ): selector.TextSelector(
+                    selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+                ),
+                vol.Required(
+                    CONF_SCAN_INTERVAL, default=current.get(CONF_SCAN_INTERVAL, 2)
+                ): cv.positive_int,
+                vol.Optional(
+                    CONF_KEYWORDS, default=current.get(CONF_KEYWORDS, "")
+                ): str,
+                vol.Required(
+                    CONF_DOMAIN, default=current.get(CONF_DOMAIN, "foodsharing_de")
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=[
+                            selector.SelectOptionDict(
+                                value="foodsharing_de", label="foodsharing.de"
+                            ),
+                            selector.SelectOptionDict(
+                                value="foodsharing_at", label="foodsharing.at"
+                            ),
+                            selector.SelectOptionDict(
+                                value="foodsharing_ch", label="foodsharing.ch"
+                            ),
+                        ],
+                        translation_key="domain",
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Optional(
+                    CONF_USE_BETA_API, default=current.get(CONF_USE_BETA_API, False)
+                ): bool,
+            }
+        )
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=data_schema,
+            description_placeholders={CONF_EMAIL: current.get(CONF_EMAIL, "")},
+            errors=errors,
+        )
+
     async def async_step_totp(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.ConfigFlowResult:
@@ -204,6 +284,7 @@ class FoodsharingConfigFlow(BaseConfigFlow, domain=DOMAIN):  # type: ignore[call
                     self._user_input[CONF_PASSWORD],
                     code,
                     self._user_input.get(CONF_USE_BETA_API, False),
+                    self._user_input.get(CONF_DOMAIN, "foodsharing_de"),
                 )
                 if isinstance(res, str) and res in LOGIN_ERRORS:
                     errors["base"] = res
@@ -215,6 +296,16 @@ class FoodsharingConfigFlow(BaseConfigFlow, domain=DOMAIN):  # type: ignore[call
                         new_data = {**self._user_input}
                         new_data.pop(CONF_TOTP, None)
                         return self.async_update_reload_and_abort(entry, data=new_data)
+                    if self.context.get("source") == config_entries.SOURCE_RECONFIGURE:
+                        entry = self._get_reconfigure_entry()
+                        new_data = {**entry.data, **self._user_input}
+                        new_data.pop(CONF_TOTP, None)
+                        return self.async_update_reload_and_abort(
+                            entry,
+                            title=new_data.get(CONF_EMAIL, entry.title),
+                            data=new_data,
+                            reason="reconfigure_successful",
+                        )
 
                     if CONF_LOCATION in self._user_input:
                         self._locations = [

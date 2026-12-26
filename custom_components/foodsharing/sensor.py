@@ -9,7 +9,7 @@ from homeassistant.const import ATTR_ATTRIBUTION
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.device_registry import ChildDeviceInfo, DeviceInfo
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -20,7 +20,7 @@ from .const import (
     DOMAIN,
 )
 from .coordinator import FoodsharingCoordinator
-from .helpers import get_account_device_id, get_locations_from_entry
+from .helpers import build_location_device_info, get_locations_from_entry
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -153,21 +153,9 @@ class FoodsharingSensor(CoordinatorEntity[FoodsharingCoordinator], SensorEntity)
         self._attr_native_unit_of_measurement = "baskets"
 
         email = coordinator.email
-        loc_identifiers = {(DOMAIN, f"{email}_{lat}_{lon}")}
-        loc_name = f"Location ({lat}, {lon})"
-        if (
-            parent_id := get_account_device_id(coordinator.hass, entry, email)
-        ) is not None:
-            self._attr_device_info = ChildDeviceInfo(
-                identifiers=loc_identifiers,
-                name=loc_name,
-                parent_device_id=parent_id,
-            )
-        else:
-            self._attr_device_info = DeviceInfo(
-                identifiers=loc_identifiers,
-                name=f"Foodsharing {loc_name}",
-            )
+        self._attr_device_info = build_location_device_info(
+            coordinator.hass, entry, email, lat, lon
+        )
 
     def _get_loc_data(self) -> dict[str, Any]:
         """Return coordinator location data for this sensor's location slot."""
@@ -229,21 +217,9 @@ class FoodsharingFairteilerSensor(
         self._attr_native_unit_of_measurement = "fairteiler"
 
         email = coordinator.email
-        loc_identifiers = {(DOMAIN, f"{email}_{lat}_{lon}")}
-        loc_name = f"Location ({lat}, {lon})"
-        if (
-            parent_id := get_account_device_id(coordinator.hass, entry, email)
-        ) is not None:
-            self._attr_device_info = ChildDeviceInfo(
-                identifiers=loc_identifiers,
-                name=loc_name,
-                parent_device_id=parent_id,
-            )
-        else:
-            self._attr_device_info = DeviceInfo(
-                identifiers=loc_identifiers,
-                name=f"Foodsharing {loc_name}",
-            )
+        self._attr_device_info = build_location_device_info(
+            coordinator.hass, entry, email, lat, lon
+        )
 
     def _get_loc_data(self) -> dict[str, Any]:
         """Return coordinator location data for this sensor's location slot."""

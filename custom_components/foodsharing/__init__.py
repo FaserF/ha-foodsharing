@@ -19,7 +19,7 @@ from .const import (
     DOMAIN,
 )
 from .coordinator import FoodsharingCoordinator
-from .helpers import mask_email
+from .helpers import format_exception, mask_email
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -49,6 +49,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         coordinator = hass.data[DOMAIN]["accounts"][email]
         # Always update credentials to ensure they are current
         coordinator.password = password
+        coordinator._2fa_pending = False
 
     # add_entry() resolves the base URL (beta/at/ch) from the entry. It must run
     # before the session is restored, otherwise the cookies are stored for the
@@ -63,7 +64,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             await coordinator.async_refresh()
             await coordinator.async_save_session()
         except Exception as ex:
-            _LOGGER.warning("Initial fetch failed for %s: %s", mask_email(email), ex)
+            _LOGGER.warning(
+                "Initial fetch failed for %s: %s",
+                mask_email(email),
+                format_exception(ex),
+            )
 
     entry.async_create_background_task(
         hass,
@@ -141,7 +146,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                             response.status,
                         )
             except Exception as err:
-                _LOGGER.error("Error requesting basket %s: %s", basket_id, err)
+                _LOGGER.error(
+                    "Error requesting basket %s: %s",
+                    basket_id,
+                    format_exception(err),
+                )
 
         hass.services.async_register(DOMAIN, "request_basket", handle_request_basket)
 
@@ -200,7 +209,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                             response.status,
                         )
             except Exception as err:
-                _LOGGER.error("Error closing own basket %s: %s", basket_id, err)
+                _LOGGER.error(
+                    "Error closing own basket %s: %s",
+                    basket_id,
+                    format_exception(err),
+                )
 
         hass.services.async_register(DOMAIN, "close_basket", handle_close_basket)
 

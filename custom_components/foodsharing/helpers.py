@@ -2,17 +2,63 @@
 
 from __future__ import annotations
 
+import html
 import logging
 import math
+import re
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.device_registry import DeviceInfo
+
+try:
+    from homeassistant.helpers.device_registry import ChildDeviceInfo  # type: ignore[attr-defined]
+except ImportError:  # Home Assistant < 2026.9 compatibility
+    ChildDeviceInfo = None  # type: ignore[assignment,misc]
 
 from .const import CONF_LOCATIONS, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
+
+_HTML_DOC_RE = re.compile(r"<!doctype\s+html|<html\b|<head\b|<body\b", re.IGNORECASE)
+_HTML_TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
+_HTML_TAG_RE = re.compile(r"<[^>]+>")
+_WS_RE = re.compile(r"\s+")
+
+
+def format_exception(err: BaseException) -> str:
+    """Format an exception cleanly without trailing blank colons."""
+    msg = str(err).strip()
+    return f"{type(err).__name__}: {msg}" if msg else type(err).__name__
+
+
+def summarize_http_error(body: str | None, *, max_len: int = 120) -> str:
+    """Return a concise, log-safe summary for an HTTP error response body.
+
+    Prevents raw HTML error pages (e.g. 502/503 gateway pages) from flooding
+    Home Assistant logs.
+    """
+    if not body:
+        return "empty body"
+    text = body.strip()
+    if not text:
+        return "empty body"
+    if _HTML_DOC_RE.search(text):
+        title_match = _HTML_TITLE_RE.search(text)
+        if title_match:
+            title = _WS_RE.sub(" ", html.unescape(title_match.group(1))).strip()
+            if title:
+                return f"HTML error page ({title[:max_len]})"
+        return "HTML error page"
+    cleaned = _HTML_TAG_RE.sub(" ", text) if ("<" in text and ">" in text) else text
+    cleaned = _WS_RE.sub(" ", html.unescape(cleaned)).strip()
+    if not cleaned:
+        return "empty body"
+    if len(cleaned) <= max_len:
+        return cleaned
+    return cleaned[:max_len].rstrip() + "…"
 
 
 def get_locations_from_entry(entry: ConfigEntry) -> list[dict[str, Any]]:
@@ -39,8 +85,8 @@ def get_locations_from_entry(entry: ConfigEntry) -> list[dict[str, Any]]:
         dist = float(data.get("distance", 7.0))
         if lat != 0 and lon != 0:
             locations.append({"latitude": lat, "longitude": lon, "distance": dist})
-    except (ValueError, TypeError):
-        pass
+    except (ValueError, TypeError) as err:
+        _LOGGER.debug("Skipping invalid legacy location coordinates: %s", err)
 
     # 3. Last resort: check if there's a location string we can parse
     # Format: "latitude,longitude,distance"
@@ -52,8 +98,8 @@ def get_locations_from_entry(entry: ConfigEntry) -> list[dict[str, Any]]:
             lon = float(coords[1])
             dist = float(coords[2]) if len(coords) > 2 else 7.0
             locations.append({"latitude": lat, "longitude": lon, "distance": dist})
-        except (ValueError, IndexError):
-            pass
+        except (ValueError, IndexError) as err:
+            _LOGGER.debug("Skipping unparseable location string %r: %s", loc_str, err)
     return locations
 
 
@@ -85,6 +131,32 @@ def get_account_device_id(
         model="Account",
     )
     return device.id
+
+
+def build_location_device_info(
+    hass: HomeAssistant | None,
+    entry: ConfigEntry,
+    email: str,
+    lat: Any,
+    lon: Any,
+) -> Any:
+    """Build DeviceInfo/ChildDeviceInfo for a Foodsharing location sub-device."""
+    loc_identifiers = {(DOMAIN, f"{email}_{lat}_{lon}")}
+    loc_name = f"Location ({lat}, {lon})"
+    parent_id = get_account_device_id(hass, entry, email)
+    if parent_id is not None and ChildDeviceInfo is not None:
+        return ChildDeviceInfo(
+            identifiers=loc_identifiers,
+            name=loc_name,
+            parent_device_id=parent_id,
+        )
+    info: dict[str, Any] = {
+        "identifiers": loc_identifiers,
+        "name": f"Foodsharing {loc_name}",
+    }
+    if parent_id is not None:
+        info["via_device"] = (DOMAIN, email)
+    return DeviceInfo(**info)  # type: ignore[typeddict-item]
 
 
 def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:

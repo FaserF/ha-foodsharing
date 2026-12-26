@@ -14,6 +14,7 @@ from homeassistant.helpers.update_coordinator import (
 from .const import (
     DOMAIN,
 )
+from .helpers import format_exception, summarize_http_error
 
 _LOGGER = logging.getLogger(__name__)
 MAX_FAIRTEILER_DETAILS = 25
@@ -201,14 +202,15 @@ class _FoodsharingCoordinatorPart1Mixin:
                     return []
                 else:
                     body = await response.text()
-                    _LOGGER.error(
-                        "Error fetching pickups: HTTP %s - %s", response.status, body
+                    _LOGGER.warning(
+                        "Error fetching pickups: HTTP %s - %s",
+                        response.status,
+                        summarize_http_error(body),
                     )
         except (AuthenticationFailed, UpdateFailed):
             raise
         except Exception as e:
-            detail = f"{type(e).__name__}: {e}" if str(e) else type(e).__name__
-            _LOGGER.warning("Error fetching pickups: %s", detail)
+            _LOGGER.warning("Error fetching pickups: %s", format_exception(e))
         return []
 
     async def fetch_own_baskets(self) -> list[dict[str, Any]]:

@@ -66,6 +66,7 @@ class FoodsharingCoordinator(
         self.unread_bells: list[dict[str, Any]] = []
         self._seen_baskets: set[int] = set()
         self._is_first_update = True
+        self._2fa_pending = False
         self._user_agent = (
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
             "(KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36"

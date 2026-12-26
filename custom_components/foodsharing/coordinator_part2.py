@@ -15,7 +15,7 @@ from .const import (
     CONF_KEYWORDS,
     DOMAIN,
 )
-from .helpers import haversine_km
+from .helpers import format_exception, haversine_km, summarize_http_error
 
 _LOGGER = logging.getLogger(__name__)
 MAX_FAIRTEILER_DETAILS = 25
@@ -234,13 +234,15 @@ class _FoodsharingCoordinatorPart2Mixin:
 
                 body = await response.text()
                 _LOGGER.warning(
-                    "Baskets API failed with status %s: %s", response.status, body[:200]
+                    "Baskets API failed with status %s: %s",
+                    response.status,
+                    summarize_http_error(body),
                 )
                 return []
         except AuthenticationFailed:
             raise
         except Exception as e:
-            _LOGGER.debug("Error in _fetch_baskets_raw: %s", e)
+            _LOGGER.debug("Error in _fetch_baskets_raw: %s", format_exception(e))
             return []
 
     async def _add_basket_coordinates(self, json_data: Any) -> Any:

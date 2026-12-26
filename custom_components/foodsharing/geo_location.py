@@ -7,13 +7,16 @@ from homeassistant.components.geo_location import GeolocationEvent
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.device_registry import ChildDeviceInfo, DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .coordinator import FoodsharingCoordinator
-from .helpers import get_account_device_id, get_locations_from_entry, haversine_km
+from .helpers import (
+    build_location_device_info,
+    get_locations_from_entry,
+    haversine_km,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -157,21 +160,9 @@ class FoodsharingBasketGeoLocation(
         self._attr_source = DOMAIN
 
         # Location Device
-        loc_identifiers = {(DOMAIN, f"{email}_{home_lat}_{home_lon}")}
-        loc_name = f"Location ({home_lat}, {home_lon})"
-        if (
-            parent_id := get_account_device_id(coordinator.hass, entry, email)
-        ) is not None:
-            self._attr_device_info = ChildDeviceInfo(
-                identifiers=loc_identifiers,
-                name=loc_name,
-                parent_device_id=parent_id,
-            )
-        else:
-            self._attr_device_info = DeviceInfo(
-                identifiers=loc_identifiers,
-                name=f"Foodsharing {loc_name}",
-            )
+        self._attr_device_info = build_location_device_info(
+            coordinator.hass, entry, email, home_lat, home_lon
+        )
 
         self._update_from_basket(basket)
 
@@ -270,21 +261,9 @@ class FoodsharingFairteilerGeoLocation(
         self._attr_source = DOMAIN
 
         # Location Device
-        loc_identifiers = {(DOMAIN, f"{email}_{home_lat}_{home_lon}")}
-        loc_name = f"Location ({home_lat}, {home_lon})"
-        if (
-            parent_id := get_account_device_id(coordinator.hass, entry, email)
-        ) is not None:
-            self._attr_device_info = ChildDeviceInfo(
-                identifiers=loc_identifiers,
-                name=loc_name,
-                parent_device_id=parent_id,
-            )
-        else:
-            self._attr_device_info = DeviceInfo(
-                identifiers=loc_identifiers,
-                name=f"Foodsharing {loc_name}",
-            )
+        self._attr_device_info = build_location_device_info(
+            coordinator.hass, entry, email, home_lat, home_lon
+        )
 
         self._update_from_fp(fp)
 

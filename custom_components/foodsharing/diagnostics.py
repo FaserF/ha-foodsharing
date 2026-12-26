@@ -13,6 +13,14 @@ from .const import CONF_EMAIL, CONF_PASSWORD, DOMAIN
 TO_REDACT = {
     CONF_EMAIL,
     CONF_PASSWORD,
+    "github_token",
+    "xsrf_token",
+    "cookies",
+    "totp",
+    "code",
+    "address",
+    "author",
+    "user_name",
     "picture",  # Don't leak personal URLs
     "store_name",
     "fairteiler_name",

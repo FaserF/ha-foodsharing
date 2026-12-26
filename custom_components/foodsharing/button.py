@@ -8,13 +8,17 @@ from homeassistant.components.button import ButtonEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.device_registry import ChildDeviceInfo, DeviceInfo
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .coordinator import FoodsharingCoordinator
-from .helpers import get_account_device_id, get_locations_from_entry
+from .helpers import (
+    build_location_device_info,
+    format_exception,
+    get_locations_from_entry,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -160,21 +164,9 @@ class FoodsharingRequestSlotButton(
         self._attr_entity_registry_enabled_default = False
 
         email = coordinator.email
-        loc_identifiers = {(DOMAIN, f"{email}_{lat}_{lon}")}
-        loc_name = f"Location ({lat}, {lon})"
-        if (
-            parent_id := get_account_device_id(coordinator.hass, entry, email)
-        ) is not None:
-            self._attr_device_info = ChildDeviceInfo(
-                identifiers=loc_identifiers,
-                name=loc_name,
-                parent_device_id=parent_id,
-            )
-        else:
-            self._attr_device_info = DeviceInfo(
-                identifiers=loc_identifiers,
-                name=f"Foodsharing {loc_name}",
-            )
+        self._attr_device_info = build_location_device_info(
+            coordinator.hass, entry, email, lat, lon
+        )
 
     def _get_basket(self) -> dict[str, Any] | None:
         """Get the basket currently occupying this slot."""
@@ -244,7 +236,7 @@ class FoodsharingRequestSlotButton(
                         response.status,
                     )
         except Exception as e:
-            _LOGGER.error("Exception requesting basket: %s", e)
+            _LOGGER.error("Exception requesting basket: %s", format_exception(e))
 
 
 class FoodsharingCloseSlotButton(
@@ -341,4 +333,4 @@ class FoodsharingCloseSlotButton(
                         response.status,
                     )
         except Exception as e:
-            _LOGGER.error("Exception closing own basket: %s", e)
+            _LOGGER.error("Exception closing own basket: %s", format_exception(e))

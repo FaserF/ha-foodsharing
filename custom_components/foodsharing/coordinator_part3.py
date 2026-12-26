@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
@@ -12,7 +13,12 @@ import aiohttp
 from .const import (
     SESSION_COOKIE,
 )
-from .helpers import get_locations_from_entry, mask_email
+from .helpers import (
+    format_exception,
+    get_locations_from_entry,
+    mask_email,
+    summarize_http_error,
+)
 
 _LOGGER = logging.getLogger(__name__)
 MAX_FAIRTEILER_DETAILS = 25
@@ -56,6 +62,7 @@ class _FoodsharingCoordinatorPart3Mixin:
         user_id: str | None
         _last_stats_update: datetime | None
         _is_first_update: bool
+        _2fa_pending: bool
         session: aiohttp.ClientSession
 
     async def _fetch_all_data(self) -> dict[str, Any]:
@@ -248,6 +255,7 @@ class _FoodsharingCoordinatorPart3Mixin:
                                         current_data["id"],
                                     )
                                     self.user_id = str(current_data["id"])
+                                    self._2fa_pending = False
                                     await self.async_save_session()
                                     return True
                             elif current_resp.status == 401:
@@ -346,6 +354,7 @@ class _FoodsharingCoordinatorPart3Mixin:
                     )
 
                     if is_2fa:
+                        self._2fa_pending = True
                         _LOGGER.debug("Login required 2FA challenge")
                         return "2fa_required"
 
@@ -373,16 +382,19 @@ class _FoodsharingCoordinatorPart3Mixin:
                                             "Login returned 200 but %s/api/users/current answered %s: %s",
                                             self.base_url,
                                             current_resp.status,
-                                            (await current_resp.text())[:200],
+                                            summarize_http_error(
+                                                await current_resp.text()
+                                            ),
                                         )
                             except Exception as err:
                                 _LOGGER.warning(
                                     "Login returned 200 but resolving the user id failed: %s",
-                                    err,
+                                    format_exception(err),
                                 )
 
                         if user_id:
                             self.user_id = str(user_id)
+                            self._2fa_pending = False
                             await self.async_save_session()
                             return True
 
@@ -397,18 +409,25 @@ class _FoodsharingCoordinatorPart3Mixin:
                             mask_email(self.email),
                         )
                     else:
+                        summary = (
+                            summarize_http_error(json.dumps(body))
+                            if isinstance(body, (dict, list))
+                            else summarize_http_error(
+                                str(body) if body is not None else None
+                            )
+                        )
                         _LOGGER.warning(
                             "Login failed for %s: %s %s",
                             mask_email(self.email),
                             response.status,
-                            body,
+                            summary,
                         )
                     return False
         except Exception as e:
             _LOGGER.error(
                 "Error during login for %s: %s",
                 mask_email(self.email),
-                e,
+                format_exception(e),
             )
             return False
         return False
