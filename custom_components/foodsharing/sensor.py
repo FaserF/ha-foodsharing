@@ -130,6 +130,8 @@ async def async_setup_entry(
 class FoodsharingSensor(CoordinatorEntity[FoodsharingCoordinator], SensorEntity):  # type: ignore[misc]
     """Collects and represents foodsharing baskets based on given coordinates."""
 
+    _unrecorded_attributes = frozenset({CONF_LATITUDE_FS, CONF_LONGITUDE_FS, "baskets"})
+
     def __init__(
         self,
         coordinator: FoodsharingCoordinator,
@@ -154,7 +156,7 @@ class FoodsharingSensor(CoordinatorEntity[FoodsharingCoordinator], SensorEntity)
 
         email = coordinator.email
         self._attr_device_info = build_location_device_info(
-            coordinator.hass, entry, email, lat, lon
+            coordinator.hass, entry, email, lat, lon, idx=loc_idx
         )
 
     def _get_loc_data(self) -> dict[str, Any]:
@@ -194,6 +196,8 @@ class FoodsharingFairteilerSensor(
 ):  # type: ignore[misc]
     """Represents public Fairteiler in a location."""
 
+    _unrecorded_attributes = frozenset({CONF_LATITUDE_FS, CONF_LONGITUDE_FS, "fairteiler"})
+
     def __init__(
         self,
         coordinator: FoodsharingCoordinator,
@@ -218,7 +222,7 @@ class FoodsharingFairteilerSensor(
 
         email = coordinator.email
         self._attr_device_info = build_location_device_info(
-            coordinator.hass, entry, email, lat, lon
+            coordinator.hass, entry, email, lat, lon, idx=loc_idx
         )
 
     def _get_loc_data(self) -> dict[str, Any]:
@@ -255,6 +259,8 @@ class FoodsharingMessagesSensor(
 ):  # type: ignore[misc]
     """Represents unread messages on Foodsharing."""
 
+    _unrecorded_attributes = frozenset({"conversations"})
+
     def __init__(self, coordinator: FoodsharingCoordinator, email: str) -> None:
         super().__init__(coordinator)
         self.email = email
@@ -267,7 +273,7 @@ class FoodsharingMessagesSensor(
         # Account Device
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, email)},
-            name=f"Foodsharing Account ({email})",
+            name="Foodsharing Account",
             manufacturer="foodsharing.de",
             model="Account",
         )
@@ -296,6 +302,8 @@ class FoodsharingMessagesSensor(
 class FoodsharingBellsSensor(CoordinatorEntity[FoodsharingCoordinator], SensorEntity):  # type: ignore[misc]
     """Represents unread bell notifications on Foodsharing."""
 
+    _unrecorded_attributes = frozenset({"notifications"})
+
     def __init__(self, coordinator: FoodsharingCoordinator, email: str) -> None:
         super().__init__(coordinator)
         self.email = email
@@ -308,7 +316,7 @@ class FoodsharingBellsSensor(CoordinatorEntity[FoodsharingCoordinator], SensorEn
         # Account Device
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, email)},
-            name=f"Foodsharing Account ({email})",
+            name="Foodsharing Account",
             manufacturer="foodsharing.de",
             model="Account",
         )
@@ -338,6 +346,8 @@ class FoodsharingBellsSensor(CoordinatorEntity[FoodsharingCoordinator], SensorEn
 class FoodsharingPickupsSensor(CoordinatorEntity[FoodsharingCoordinator], SensorEntity):  # type: ignore[misc]
     """Represents upcoming pickups on Foodsharing."""
 
+    _unrecorded_attributes = frozenset({"pickups"})
+
     def __init__(self, coordinator: FoodsharingCoordinator, email: str) -> None:
         super().__init__(coordinator)
         self.email = email
@@ -350,7 +360,7 @@ class FoodsharingPickupsSensor(CoordinatorEntity[FoodsharingCoordinator], Sensor
         # Account Device
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, email)},
-            name=f"Foodsharing Account ({email})",
+            name="Foodsharing Account",
             manufacturer="foodsharing.de",
             model="Account",
         )

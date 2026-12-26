@@ -126,7 +126,7 @@ def get_account_device_id(
     device = dev_reg.async_get_or_create(
         config_entry_id=entry.entry_id,
         identifiers={(DOMAIN, email)},
-        name=f"Foodsharing Account ({email})",
+        name="Foodsharing Account",
         manufacturer="Foodsharing",
         model="Account",
     )
@@ -139,10 +139,24 @@ def build_location_device_info(
     email: str,
     lat: Any,
     lon: Any,
+    *,
+    label: str | None = None,
+    idx: int | None = None,
 ) -> Any:
     """Build DeviceInfo/ChildDeviceInfo for a Foodsharing location sub-device."""
     loc_identifiers = {(DOMAIN, f"{email}_{lat}_{lon}")}
-    loc_name = f"Location ({lat}, {lon})"
+    if label:
+        loc_name = label
+    elif idx is not None:
+        loc_name = f"Location #{idx + 1}"
+    else:
+        locs = get_locations_from_entry(entry) if entry is not None else []
+        matched_idx = None
+        for i, loc in enumerate(locs):
+            if loc.get("latitude") == lat and loc.get("longitude") == lon:
+                matched_idx = i
+                break
+        loc_name = f"Location #{matched_idx + 1}" if matched_idx is not None else "Location"
     parent_id = get_account_device_id(hass, entry, email)
     if parent_id is not None and ChildDeviceInfo is not None:
         return ChildDeviceInfo(

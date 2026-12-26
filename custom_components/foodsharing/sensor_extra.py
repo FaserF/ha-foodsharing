@@ -40,7 +40,7 @@ class FoodsharingGlobalStatsSensor(
 
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, email)},
-            name=f"Foodsharing Account ({email})",
+            name="Foodsharing Account",
             manufacturer="foodsharing.de",
             model="Account",
         )
@@ -84,7 +84,7 @@ class FoodsharingUserStatsSensor(
         self._attr_unique_id = f"foodsharing_user_stats_{email}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, email)},
-            name=f"Foodsharing Account ({email})",
+            name="Foodsharing Account",
             manufacturer="foodsharing.de",
             model="Account",
         )
@@ -111,6 +111,7 @@ class FoodsharingBuddiesSensor(CoordinatorEntity[FoodsharingCoordinator], Sensor
     """Displays the number of buddies."""
 
     _attr_entity_registry_enabled_default = False
+    _unrecorded_attributes = frozenset({"buddies"})
 
     def __init__(self, coordinator: FoodsharingCoordinator, email: str) -> None:
         """Initialize the sensor."""
@@ -124,7 +125,7 @@ class FoodsharingBuddiesSensor(CoordinatorEntity[FoodsharingCoordinator], Sensor
         self._attr_native_unit_of_measurement = "buddies"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, email)},
-            name=f"Foodsharing Account ({email})",
+            name="Foodsharing Account",
             manufacturer="foodsharing.de",
             model="Account",
         )
@@ -162,7 +163,7 @@ class FoodsharingBananasSensor(CoordinatorEntity[FoodsharingCoordinator], Sensor
         self._attr_native_unit_of_measurement = "bananas"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, email)},
-            name=f"Foodsharing Account ({email})",
+            name="Foodsharing Account",
             manufacturer="foodsharing.de",
             model="Account",
         )
@@ -200,7 +201,7 @@ class FoodsharingRegionStatsSensor(
         self._attr_native_unit_of_measurement = "pickups"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, email)},
-            name=f"Foodsharing Account ({email})",
+            name="Foodsharing Account",
             manufacturer="foodsharing.de",
             model="Account",
         )

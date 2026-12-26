@@ -25,8 +25,15 @@ TO_REDACT = {
     "store_name",
     "fairteiler_name",
     "basket_display_name",
+    "latitude",
+    "longitude",
+    "lat",
+    "lon",
+    "conversations",
+    "buddies",
+    "title",
 }
-ISSUE_KEYS_TO_REDACT = {"email"}
+ISSUE_KEYS_TO_REDACT = {"email", "address", "username", "latitude", "longitude"}
 
 
 async def async_get_config_entry_diagnostics(
@@ -37,6 +44,7 @@ async def async_get_config_entry_diagnostics(
     coordinator = entry_data.get("coordinator")
 
     diagnostics_data = {
+        "entry": async_redact_data({"title": entry.title}, TO_REDACT),
         "info": async_redact_data(entry.data, TO_REDACT),
         "options": async_redact_data(entry.options, TO_REDACT),
     }

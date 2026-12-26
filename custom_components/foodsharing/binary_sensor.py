@@ -58,7 +58,7 @@ class FoodsharingSleepingHatSensor(
         self._attr_icon = "mdi:sleep"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, email)},
-            name=f"Foodsharing Account ({email})",
+            name="Foodsharing Account",
             manufacturer="foodsharing.de",
             model="Account",
         )

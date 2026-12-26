@@ -20,6 +20,7 @@ from .const import (
 )
 from .coordinator import FoodsharingCoordinator
 from .helpers import format_exception, mask_email
+from .pii_migration import async_sanitize_entry_and_registry
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -76,12 +77,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         f"{DOMAIN}_first_refresh_{entry.entry_id}",
     )
 
+    await async_sanitize_entry_and_registry(hass, entry, "Foodsharing")
+
     if is_new_coordinator:
         device_registry = dr.async_get(hass)
         device_registry.async_get_or_create(
             config_entry_id=entry.entry_id,
             identifiers={(DOMAIN, email)},
-            name=f"Foodsharing Account ({email})",
+            name="Foodsharing Account",
             manufacturer="Foodsharing",
             model="Account",
         )

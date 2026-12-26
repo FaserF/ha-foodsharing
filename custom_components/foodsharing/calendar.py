@@ -46,7 +46,7 @@ class FoodsharingCalendar(CoordinatorEntity[FoodsharingCoordinator], CalendarEnt
 
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, email)},
-            name=f"Foodsharing Account ({email})",
+            name="Foodsharing Account",
             manufacturer="foodsharing.de",
             model="Account",
         )

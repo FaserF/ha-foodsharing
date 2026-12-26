@@ -137,6 +137,8 @@ class FoodsharingBasketGeoLocation(
 ):  # type: ignore[misc]
     """Represents a Foodsharing Basket on the map."""
 
+    _unrecorded_attributes = frozenset({"latitude", "longitude"})
+
     def __init__(
         self,
         coordinator: FoodsharingCoordinator,
@@ -161,7 +163,7 @@ class FoodsharingBasketGeoLocation(
 
         # Location Device
         self._attr_device_info = build_location_device_info(
-            coordinator.hass, entry, email, home_lat, home_lon
+            coordinator.hass, entry, email, home_lat, home_lon, idx=loc_idx
         )
 
         self._update_from_basket(basket)
@@ -235,6 +237,10 @@ class FoodsharingFairteilerGeoLocation(
 ):  # type: ignore[misc]
     """Represents a Foodsharing Fairteiler (Food Share Point) on the map."""
 
+    _unrecorded_attributes = frozenset(
+        {"latitude", "longitude", "address", "picture", "latest_post_user"}
+    )
+
     def __init__(
         self,
         coordinator: FoodsharingCoordinator,
@@ -262,7 +268,7 @@ class FoodsharingFairteilerGeoLocation(
 
         # Location Device
         self._attr_device_info = build_location_device_info(
-            coordinator.hass, entry, email, home_lat, home_lon
+            coordinator.hass, entry, email, home_lat, home_lon, idx=loc_idx
         )
 
         self._update_from_fp(fp)

@@ -220,7 +220,7 @@ class FoodsharingConfigFlow(BaseConfigFlow, domain=DOMAIN):  # type: ignore[call
                 new_data.pop(CONF_TOTP, None)
                 return self.async_update_reload_and_abort(
                     entry,
-                    title=email,
+                    title="Foodsharing",
                     data=new_data,
                     reason="reconfigure_successful",
                 )
@@ -302,7 +302,7 @@ class FoodsharingConfigFlow(BaseConfigFlow, domain=DOMAIN):  # type: ignore[call
                         new_data.pop(CONF_TOTP, None)
                         return self.async_update_reload_and_abort(
                             entry,
-                            title=new_data.get(CONF_EMAIL, entry.title),
+                            title="Foodsharing",
                             data=new_data,
                             reason="reconfigure_successful",
                         )
@@ -419,7 +419,7 @@ class FoodsharingConfigFlow(BaseConfigFlow, domain=DOMAIN):  # type: ignore[call
                 "Initialized new foodsharing entry for: %s",
                 mask_email(email),
             )
-            return await self.async_finish_with_privacy(title=email, data=user_input)
+            return await self.async_finish_with_privacy(title="Foodsharing", data=user_input)
         except Exception as err:
             _LOGGER.exception("Unexpected error in _async_finish_setup: %s", err)
             raise

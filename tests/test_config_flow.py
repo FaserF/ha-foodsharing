@@ -55,7 +55,7 @@ async def test_config_flow_user_step_success(mock_session):
         if result.get("step_id") == "privacy":
             result = await flow.async_step_privacy({"privacy_accepted": True})
         assert result["type"] == "create_entry"
-        assert result["title"] == "test@example.com"
+        assert result["title"] == "Foodsharing"
         assert result["data"][CONF_LATITUDE_FS] == 52.52
         assert result["data"][CONF_EMAIL] == "test@example.com"
         # Locations list is built correctly
