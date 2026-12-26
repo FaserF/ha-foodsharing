@@ -31,12 +31,31 @@ export interface CustomViewOptions {
   error?: string;
 }
 
-function getDomainEntities(hass: OverviewHassApi | undefined, domain: string): HassEntityState[] {
+const INTEGRATION_PLATFORMS = new Set([
+  "sensor",
+  "binary_sensor",
+  "button",
+  "calendar",
+  "geo_location",
+  "update",
+]);
+
+export function getDomainEntities(
+  hass: OverviewHassApi | undefined,
+  domain: string,
+): HassEntityState[] {
   const states = (hass as { states?: Record<string, HassEntityState> } | undefined)?.states;
   if (!states) return [];
   const needle = domain.toLowerCase();
   return Object.values(states)
-    .filter((entry) => entry?.entity_id?.toLowerCase().includes(needle))
+    .filter((entry) => {
+      const entityId = entry?.entity_id?.toLowerCase();
+      if (!entityId) return false;
+      const dot = entityId.indexOf(".");
+      if (dot <= 0) return false;
+      const platform = entityId.slice(0, dot);
+      return INTEGRATION_PLATFORMS.has(platform) && entityId.includes(needle);
+    })
     .sort((a, b) => a.entity_id.localeCompare(b.entity_id));
 }
 

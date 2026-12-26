@@ -1,4 +1,4 @@
-import { html, nothing, type TemplateResult } from "lit";
+import { nothing, type TemplateResult } from "lit";
 import {
   type AutoOverviewCallbacks,
   type AutoOverviewState,
