@@ -14,13 +14,26 @@
           "scan_interval": "Aktualisierungsintervall (Minuten)",
           "use_beta_api": "Beta API nutzen (beta.foodsharing.de)",
           "domain": "Domain"
+        },
+        "data_description": {
+          "email": "E-Mail-Adresse, mit der du dich bei Foodsharing anmeldest.",
+          "password": "Passwort deines Foodsharing-Kontos (verschlüsselt in Home Assistant gespeichert).",
+          "location": "Standort und Suchradius auf der Karte für Körbe und Fairteiler in der Nähe.",
+          "distance": "Maximaler Suchradius in Kilometern rund um den gewählten Standort.",
+          "keywords": "Optionale kommagetrennte Schlüsselwörter, die ein foodsharing_keyword_match-Ereignis auslösen.",
+          "scan_interval": "Abfrageintervall der Foodsharing-API in Minuten.",
+          "use_beta_api": "Verbindet mit beta.foodsharing.de statt der produktiven API (nur zum Testen).",
+          "domain": "Regionale Foodsharing-Plattform (foodsharing.de, .at oder .ch)."
         }
       },
       "totp": {
         "title": "Zwei-Faktor-Authentisierung (2FA)",
-        "description": "Für deinen account ist die Zwei-Faktor-Authentisierung aktiviert. Bitte gib den passenden 6-stelligen TOTP-Code aus deiner Authenticator-App ein (z.B. Google Authenticator, Authy oder direkt aus deiner Foodsharing-App).",
+        "description": "Für deinen Account ist die Zwei-Faktor-Authentisierung (2FA) aktiviert. Automatische Anmeldeversuche im Hintergrund sind pausiert, bis die Bestätigung abgeschlossen ist. Gib den aktuellen 6-stelligen TOTP-Code aus deiner Authenticator-App ein (z.B. Google Authenticator, Authy oder direkt aus deiner Foodsharing-App).",
         "data": {
           "code": "6-stelliger TOTP-Code"
+        },
+        "data_description": {
+          "code": "Aktueller 6-stelliger Einmalcode aus deiner Authenticator-App (wechselt alle 30 Sekunden)."
         }
       },
       "add_location": {
@@ -29,6 +42,10 @@
         "data": {
           "add_another": "Weiteren Standort hinzufügen",
           "remove_locations": "Standorte zum Entfernen auswählen"
+        },
+        "data_description": {
+          "add_another": "Aktivieren, um im nächsten Schritt einen weiteren Standort hinzuzufügen.",
+          "remove_locations": "Bereits hinzugefügte Standorte auswählen, die entfernt werden sollen."
         }
       },
       "extra_location": {
@@ -36,13 +53,19 @@
         "description": "Wähle einen zusätzlichen Standort auf der Karte aus.",
         "data": {
           "location": "Standort (Pin auf Karte)"
+        },
+        "data_description": {
+          "location": "Standort und Radius für den zusätzlichen Überwachungsbereich."
         }
       },
       "reauth_confirm": {
         "title": "Authentifizierung erforderlich",
-        "description": "Deine Foodsharing-Zugangsdaten für {email} sind nicht mehr gültig. Bitte gib dein Passwort erneut ein, um dich zu authentifizieren.",
+        "description": "Deine Foodsharing-Sitzung für {email} ist abgelaufen oder erfordert eine 2FA-Bestätigung. Automatische Anmeldeversuche sind pausiert. Gib dein Passwort ein, um dich erneut anzumelden; bei aktiver 2FA wird im nächsten Schritt der 6-stellige TOTP-Code abgefragt.",
         "data": {
           "password": "Passwort"
+        },
+        "data_description": {
+          "password": "Aktuelles Foodsharing-Passwort eingeben. Bei aktivierter 2FA wird danach der 6-stellige TOTP-Code abgefragt."
         }
       },
       "privacy": {
@@ -52,6 +75,31 @@
           "privacy_accepted": "Ich habe die Datenverarbeitung verstanden und akzeptiere sie",
           "sentinel_issues_opt_in": "Optional: Geschwärzte Fehler- & Diagnoseberichte über HA Sentinel teilen",
           "sentinel_analytics_opt_in": "Optional: Anonyme Nutzungszähler über HA Sentinel teilen"
+        },
+        "data_description": {
+          "privacy_accepted": "Erforderliche Bestätigung der lokalen Speicherung und API-Datenverarbeitung.",
+          "sentinel_issues_opt_in": "Optional: Geschwärzte Fehlerberichte über HA Sentinel teilen, falls installiert.",
+          "sentinel_analytics_opt_in": "Optional: Anonyme Nutzungszähler über HA Sentinel teilen, falls installiert."
+        }
+      },
+      "reconfigure": {
+        "title": "Foodsharing neu konfigurieren",
+        "description": "Aktualisiere Zugangsdaten, Domain, Schlüsselwörter oder Abfrageintervall für {email}.",
+        "data": {
+          "email": "E-Mail",
+          "password": "Passwort",
+          "scan_interval": "Aktualisierungsintervall (Minuten)",
+          "keywords": "Schlüsselwörter (kommagetrennt, optional)",
+          "domain": "Domain",
+          "use_beta_api": "Beta API nutzen (beta.foodsharing.de)"
+        },
+        "data_description": {
+          "email": "E-Mail-Adresse, mit der du dich bei Foodsharing anmeldest.",
+          "password": "Passwort deines Foodsharing-Kontos.",
+          "scan_interval": "Abfrageintervall der Foodsharing-API in Minuten.",
+          "keywords": "Optionale kommagetrennte Schlüsselwörter, die ein foodsharing_keyword_match-Ereignis auslösen.",
+          "domain": "Regionale Foodsharing-Plattform (foodsharing.de, .at oder .ch).",
+          "use_beta_api": "Verbindet mit beta.foodsharing.de statt der produktiven API (nur zum Testen)."
         }
       }
     },
@@ -115,8 +163,21 @@
             "description": "Optionaler GitHub-API-Token für höhere Limits (5.000 Anfr./h). Wenn HA Sentinel installiert und mit GitHub verbunden ist, wird es automatisch genutzt.",
             "data": {
               "github_token": "GitHub Personal Access Token (optionales Override)"
+            },
+            "data_description": {
+              "github_token": "Optionaler GitHub-Token ausschließlich zur Erhöhung des API-Limits bei Update-Prüfungen."
             }
           }
+        },
+        "data_description": {
+          "email": "E-Mail-Adresse, mit der du dich bei Foodsharing anmeldest.",
+          "password": "Passwort deines Foodsharing-Kontos.",
+          "location": "Hauptstandort und Suchradius auf der Karte.",
+          "distance": "Maximaler Suchradius in Kilometern rund um den Hauptstandort.",
+          "keywords": "Optionale kommagetrennte Schlüsselwörter, die ein foodsharing_keyword_match-Ereignis auslösen.",
+          "scan_interval": "Abfrageintervall der Foodsharing-API in Minuten.",
+          "use_beta_api": "Verbindet mit beta.foodsharing.de statt der produktiven API (nur zum Testen).",
+          "domain": "Regionale Foodsharing-Plattform (foodsharing.de, .at oder .ch)."
         }
       },
       "manage_locations": {
@@ -125,6 +186,10 @@
         "data": {
           "add_another": "Weiteren Standort hinzufügen",
           "remove_locations": "Standorte zum Entfernen auswählen"
+        },
+        "data_description": {
+          "add_another": "Aktivieren, um einen weiteren Überwachungsstandort hinzuzufügen.",
+          "remove_locations": "Konfigurierte Standorte auswählen, die entfernt werden sollen."
         }
       },
       "extra_location_option": {
@@ -132,6 +197,9 @@
         "description": "Wähle einen zusätzlichen Standort auf der Karte aus.",
         "data": {
           "location": "Standort (Pin auf Karte)"
+        },
+        "data_description": {
+          "location": "Standort und Radius für den zusätzlichen Überwachungsbereich."
         }
       },
       "totp": {
@@ -139,6 +207,9 @@
         "description": "Für deinen Account ist die Zwei-Faktor-Authentisierung aktiviert. Bitte gib den passenden 6-stelligen TOTP-Code ein.",
         "data": {
           "code": "6-stelliger TOTP-Code"
+        },
+        "data_description": {
+          "code": "Aktueller 6-stelliger Einmalcode aus deiner Authenticator-App."
         }
       }
     },
@@ -210,7 +281,7 @@
   "issues": {
     "auth_failed": {
       "title": "Foodsharing-Anmeldung fehlgeschlagen für {email}",
-      "description": "Deine Foodsharing-Zugangsdaten für {email} sind nicht mehr gültig. Bitte aktualisiere E-Mail und Passwort in der Integrationskonfiguration."
+      "description": "Deine Foodsharing-Zugangsdaten für {email} sind nicht mehr gültig oder erfordern eine 2FA-Bestätigung. Starte die erneute Authentifizierung der Integration, um das Passwort zu aktualisieren oder einen 6-stelligen TOTP-Code einzugeben."
     },
     "api_offline": {
       "title": "Foodsharing-API ist offline",

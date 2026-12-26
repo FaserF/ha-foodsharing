@@ -14,13 +14,26 @@
           "scan_interval": "Update Interval (minutes)",
           "use_beta_api": "Use Beta API (beta.foodsharing.de)",
           "domain": "Domain"
+        },
+        "data_description": {
+          "email": "Email address used to sign in to your Foodsharing account.",
+          "password": "Password for your Foodsharing account (stored encrypted by Home Assistant).",
+          "location": "Center pin and search radius on the map for nearby baskets and Fairteiler.",
+          "distance": "Maximum search radius in kilometers around the selected location.",
+          "keywords": "Optional comma-separated keywords that trigger a foodsharing_keyword_match event.",
+          "scan_interval": "How often Home Assistant polls the Foodsharing API, in minutes.",
+          "use_beta_api": "Connect to beta.foodsharing.de instead of the production API (testing only).",
+          "domain": "Regional Foodsharing platform (foodsharing.de, .at, or .ch)."
         }
       },
       "totp": {
         "title": "Two-Factor Authentication (2FA)",
-        "description": "Your account has Two-Factor Authentication enabled. Please enter the matching 6-digit TOTP code from your authenticator app (e.g., Google Authenticator, Authy or your Foodsharing App).",
+        "description": "Your account has Two-Factor Authentication (2FA) enabled. Automatic background login retries are paused until you verify. Enter the current 6-digit TOTP code from your authenticator app (e.g., Google Authenticator, Authy, or your Foodsharing app).",
         "data": {
           "code": "6-digit TOTP Code"
+        },
+        "data_description": {
+          "code": "Enter the current 6-digit one-time code from your authenticator app (refreshes every 30 seconds)."
         }
       },
       "add_location": {
@@ -29,6 +42,10 @@
         "data": {
           "add_another": "Add another location",
           "remove_locations": "Select locations to remove"
+        },
+        "data_description": {
+          "add_another": "Enable to pin an additional monitoring location after this step.",
+          "remove_locations": "Select any previously added locations you want to remove."
         }
       },
       "extra_location": {
@@ -36,13 +53,19 @@
         "description": "Select an additional location on the map.",
         "data": {
           "location": "Location (Pin on map)"
+        },
+        "data_description": {
+          "location": "Pin and radius for the additional monitoring location."
         }
       },
       "reauth_confirm": {
         "title": "Authentication Required",
-        "description": "Your Foodsharing credentials for {email} are no longer valid. Please enter your password again to re-authenticate.",
+        "description": "Your Foodsharing session for {email} expired or requires 2FA verification. Automatic login retries are paused. Enter your password to re-authenticate; if 2FA is active, you will be prompted for your 6-digit TOTP code next.",
         "data": {
           "password": "Password"
+        },
+        "data_description": {
+          "password": "Enter your current Foodsharing password. If 2FA is enabled, you will be prompted for your 6-digit TOTP code next."
         }
       },
       "privacy": {
@@ -52,6 +75,31 @@
           "privacy_accepted": "I understand and accept this data processing",
           "sentinel_issues_opt_in": "Optional: Share redacted error & diagnostic reports via HA Sentinel",
           "sentinel_analytics_opt_in": "Optional: Share anonymous usage counters via HA Sentinel"
+        },
+        "data_description": {
+          "privacy_accepted": "Required to acknowledge local storage and Foodsharing API data processing.",
+          "sentinel_issues_opt_in": "Optional opt-in to send redacted error reports via HA Sentinel if installed.",
+          "sentinel_analytics_opt_in": "Optional opt-in to share anonymous usage counters via HA Sentinel if installed."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure Foodsharing",
+        "description": "Update connection settings, credentials, domain, keywords, or polling interval for {email}.",
+        "data": {
+          "email": "Email",
+          "password": "Password",
+          "scan_interval": "Scan interval in minutes",
+          "keywords": "Search keywords (comma-separated, optional)",
+          "domain": "Domain",
+          "use_beta_api": "Use Beta API (beta.foodsharing.de)"
+        },
+        "data_description": {
+          "email": "Email address used to sign in to your Foodsharing account.",
+          "password": "Password for your Foodsharing account (leave unchanged to keep your current password).",
+          "scan_interval": "How often Home Assistant polls the Foodsharing API, in minutes.",
+          "keywords": "Optional comma-separated keywords that trigger a foodsharing_keyword_match event.",
+          "domain": "Regional Foodsharing platform (foodsharing.de, .at, or .ch).",
+          "use_beta_api": "Connect to beta.foodsharing.de instead of the production API (testing only)."
         }
       }
     },
@@ -115,8 +163,21 @@
             "description": "Optional GitHub API token for higher rate limits (5,000 req/h). If HA Sentinel is installed and connected to GitHub, it is used automatically.",
             "data": {
               "github_token": "GitHub Personal Access Token (optional override)"
+            },
+            "data_description": {
+              "github_token": "Optional fine-grained GitHub token used solely to raise update-check API rate limits."
             }
           }
+        },
+        "data_description": {
+          "email": "Email address used to sign in to your Foodsharing account.",
+          "password": "Password for your Foodsharing account.",
+          "location": "Primary center pin and search radius on the map.",
+          "distance": "Maximum search radius in kilometers around the primary location.",
+          "keywords": "Optional comma-separated keywords that trigger a foodsharing_keyword_match event.",
+          "scan_interval": "How often Home Assistant polls the Foodsharing API, in minutes.",
+          "use_beta_api": "Connect to beta.foodsharing.de instead of the production API (testing only).",
+          "domain": "Regional Foodsharing platform (foodsharing.de, .at, or .ch)."
         }
       },
       "manage_locations": {
@@ -125,6 +186,10 @@
         "data": {
           "add_another": "Add another location",
           "remove_locations": "Select locations to remove"
+        },
+        "data_description": {
+          "add_another": "Enable to pin an additional monitoring location.",
+          "remove_locations": "Select any configured locations to remove."
         }
       },
       "extra_location_option": {
@@ -132,6 +197,9 @@
         "description": "Select an additional location on the map.",
         "data": {
           "location": "Location (Pin on map)"
+        },
+        "data_description": {
+          "location": "Pin and radius for the additional monitoring location."
         }
       },
       "totp": {
@@ -139,6 +207,9 @@
         "description": "Your account has Two-Factor Authentication enabled. Please enter the matching 6-digit TOTP code.",
         "data": {
           "code": "6-digit TOTP Code"
+        },
+        "data_description": {
+          "code": "Enter the current 6-digit one-time code from your authenticator app."
         }
       }
     },
@@ -210,7 +281,7 @@
   "issues": {
     "auth_failed": {
       "title": "Foodsharing authentication failed for {email}",
-      "description": "Your Foodsharing credentials for {email} are no longer valid. Please update your email and password in the integration configuration."
+      "description": "Your Foodsharing credentials for {email} are no longer valid or require 2FA verification. Open the integration re-authentication flow to update your password or enter a 6-digit TOTP code."
     },
     "api_offline": {
       "title": "Foodsharing API is offline",
