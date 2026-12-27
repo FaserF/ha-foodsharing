@@ -1,50 +1,44 @@
 <!-- readme:header-start -->
 <!-- ha-marketplace:exclude-start -->
 <p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=03a9f4&height=200&section=header&text=Foodsharing&fontSize=44&fontColor=ffffff&fontAlignY=40&desc=Homeassistant%20Integration%20for%20foodsharing.de&descAlignY=68&descSize=18" alt="Foodsharing Banner" width="100%">
+  <img src="https://opengraph.githubassets.com/1/FaserF/ha-foodsharing" alt="Foodsharing Banner" width="100%">
 </p>
 <!-- ha-marketplace:exclude-end -->
 
 # Foodsharing
 
 <!-- ha-marketplace:exclude-start -->
-[![CI](https://github.com/FaserF/ha-foodsharing/actions/workflows/ci.yml/badge.svg)](https://github.com/FaserF/ha-foodsharing/actions/workflows/ci.yml)
-[![Downloads (Current release)](https://img.shields.io/github/downloads/FaserF/ha-foodsharing/latest/foodsharing.zip?label=Downloads%20(Current%20release)&style=flat-square)](https://github.com/FaserF/ha-foodsharing/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/FaserF/ha-foodsharing/ci.yml?label=CI&style=flat-square)](https://github.com/FaserF/ha-foodsharing/actions/workflows/ci.yml)
+[![Downloads](https://img.shields.io/github/downloads/FaserF/ha-foodsharing/latest/foodsharing.zip?label=Downloads&style=flat-square)](https://github.com/FaserF/ha-foodsharing/releases)
 [![GitHub Release](https://img.shields.io/github/v/release/FaserF/ha-foodsharing?style=flat-square)](https://github.com/FaserF/ha-foodsharing/releases)
-[![License](https://img.shields.io/github/license/FaserF/ha-foodsharing.svg?style=flat-square)](LICENSE)
-[![Home Assistant Marketplace (fka HACS)](https://img.shields.io/badge/HA-Marketplace-blue.svg?style=flat-square)](https://my.home-assistant.io/redirect/marketplace_repository/?repository=FaserF/ha-foodsharing&category=integration)
+[![License](https://img.shields.io/github/license/FaserF/ha-foodsharing?style=flat-square)](LICENSE)
+[![Home Assistant Marketplace](https://img.shields.io/badge/HA-Marketplace-blue?style=flat-square)](https://my.home-assistant.io/redirect/marketplace_repository/?repository=FaserF/ha-foodsharing&category=integration)
 [![Add to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=foodsharing)
-[![Documentation](https://img.shields.io/badge/docs-Astro_Starlight-blue.svg?style=flat-square)](https://faserf.github.io/ha-foodsharing/)
+[![Documentation](https://img.shields.io/badge/docs-Documentation-blue?style=flat-square)](https://faserf.github.io/ha-foodsharing/)
 <!-- ha-marketplace:exclude-end -->
 
 Homeassistant Integration for foodsharing.de
 
 ## 🧭 Quick Links
 
-| | | | |
-| :--- | :--- | :--- | :--- |
-| [📖 Docs](https://faserf.github.io/ha-foodsharing/) | [✨ Features](#-features) | [📦 Installation](#-installation) | [🐛 Issues](https://github.com/FaserF/ha-foodsharing/issues) |
-| [🏠 All HA Projects](https://fabiseitz.de/ha) | [🤝 Contributing](#-contributing) | [❤️ Support](#-support-this-project) | [📄 License](#-license) |
+[📖 Docs](https://faserf.github.io/ha-foodsharing/) · [🚀 Quickstart](#-quickstart) · [📦 Installation](#-installation) · [🐛 Issues](https://github.com/FaserF/ha-foodsharing/issues) · [🏠 All HA Projects](https://fabiseitz.de/ha) · [🤝 Contributing](#-contributing) · [❤️ Support](#-support-this-project) · [📄 License](#-license)
 <!-- readme:header-end -->
 
 <!-- readme:docs-start -->
-## 📖 Documentation & Guides
+## 📖 Website, Live Demo & Documentation
 
-> Browse the interactive documentation UI at **[https://faserf.github.io/ha-foodsharing/](https://faserf.github.io/ha-foodsharing/)** — featuring full-text search, dark/light mode, configuration guides, and FAQ.
+> Explore the documentation at **[https://faserf.github.io/ha-foodsharing/](https://faserf.github.io/ha-foodsharing/)** — configuration guides, usage examples, and troubleshooting.
 
 [🛡️ Security](https://faserf.github.io/ha-foodsharing/security/)
 <!-- readme:docs-end -->
 
 <!-- readme:auto-start -->
 
-## 🏗️ Architecture Overview
+## 🏗️ Overview
 
-Homeassistant Integration for foodsharing.de (`v2026.8.1-dev0`)
+Homeassistant Integration for foodsharing.de
 
-- **Type:** `ha-integration`
-- **Repository:** `https://github.com/FaserF/ha-foodsharing`
-- **HA Domain:** `foodsharing` (`cloud_polling`)
-- **Detected CLI Flags:** 3 option(s)
+- **Home Assistant Domain:** `foodsharing` (`cloud_polling`)
 
 ## 📋 Prerequisites
 
@@ -53,7 +47,7 @@ Homeassistant Integration for foodsharing.de (`v2026.8.1-dev0`)
 
 ## 🚀 Quickstart
 
-1. Install via **Home Assistant Marketplace (fka HACS)** or copy `custom_components/foodsharing` into your HA `/config/custom_components/`.
+1. Install via **Home Assistant Marketplace** or copy `custom_components/foodsharing` into your HA `/config/custom_components/`.
 2. Restart Home Assistant.
 3. Go to **Settings → Devices & Services → Add Integration** and select **Foodsharing**.
 
@@ -61,14 +55,14 @@ Homeassistant Integration for foodsharing.de (`v2026.8.1-dev0`)
 
 | Key | Scope | Type | Description |
 | :--- | :--- | :--- | :--- |
-| `email` | `config:user, options:init` | `string/auto` | Email address from your Foodsharing account |
-| `password` | `config:user, config:reauth_confirm, options:init` | `string/auto` | Password from your Foodsharing account |
+| `email` | `config:user, config:reconfigure, options:init` | `string/auto` | Email address from your Foodsharing account |
+| `password` | `config:user, config:reauth_confirm, config:reconfigure, options:init` | `string/auto` | Password from your Foodsharing account |
 | `location` | `config:user, config:extra_location, options:init, options:extra_location_option` | `string/auto` | Location and radius |
 | `distance` | `config:user, options:init` | `string/auto` | Search radius in km |
-| `keywords` | `config:user, options:init` | `string/auto` | Search keywords (comma-separated, optional) |
-| `scan_interval` | `config:user, options:init` | `string/auto` | Scan interval in minutes |
-| `use_beta_api` | `config:user, options:init` | `string/auto` | Use Beta API (beta.foodsharing.de) |
-| `domain` | `config:user, options:init` | `string/auto` | Domain |
+| `keywords` | `config:user, config:reconfigure, options:init` | `string/auto` | Search keywords (comma-separated, optional) |
+| `scan_interval` | `config:user, config:reconfigure, options:init` | `string/auto` | Scan interval in minutes |
+| `use_beta_api` | `config:user, config:reconfigure, options:init` | `string/auto` | Use Beta API (beta.foodsharing.de) |
+| `domain` | `config:user, config:reconfigure, options:init` | `string/auto` | Domain |
 | `code` | `config:totp, options:totp` | `string/auto` | 6-digit TOTP Code |
 | `add_another` | `config:add_location, options:manage_locations` | `string/auto` | Add another location |
 | `remove_locations` | `config:add_location, options:manage_locations` | `string/auto` | Select locations to remove |
@@ -80,9 +74,9 @@ Homeassistant Integration for foodsharing.de (`v2026.8.1-dev0`)
 
 **Home Assistant Services:** `foodsharing.close_basket`, `foodsharing.request_basket`
 
-## 🔗 Automatic FaserF Ecosystem Connectors
+## 🔌 Integrations & Protocols
 
-| Connector | Protocol | Integration |
+| Integration | Protocol | Description |
 | :--- | :--- | :--- |
 | **Home Assistant Supervisor / Core** | `native` | Standardized `faserf-ha-templates` / `faserf-addon-sdk` lifecycle & repairs |
 
@@ -134,14 +128,6 @@ More sponsorship options: [https://github.com/sponsors/FaserF](https://github.co
 <!-- readme:support-end -->
 
 <!-- readme:footer-start -->
-## 🤖 Autonomous Agent Commands
-
-Interact with `faserf-hermes-agent[bot]` in issues and pull requests:
-
-- `@faserf-hermes-agent review` — Request an on-demand automated code review.
-- `@faserf-hermes-agent resolve` — Request autonomous investigation and bugfix PR generation.
-- `@faserf-hermes-agent help` — Display supported commands and capabilities.
-
 ## 🤝 Contributing
 
 Contributions, issues, and feature requests are welcome via the [issues page](https://github.com/FaserF/ha-foodsharing/issues).
