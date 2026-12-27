@@ -177,7 +177,7 @@ class OptionsFlowHandler(BaseOptionsFlow):  # type: ignore[misc]
         errors = {}
         if user_input is not None:
             try:
-                code = user_input["code"]
+                code = "".join(str(user_input["code"]).split()).replace("-", "")
                 res = await validate_credentials(
                     self.hass,
                     self._user_input[CONF_EMAIL],
@@ -185,6 +185,7 @@ class OptionsFlowHandler(BaseOptionsFlow):  # type: ignore[misc]
                     code,
                     self._user_input.get(CONF_USE_BETA_API, False),
                     self._user_input.get(CONF_DOMAIN, "foodsharing_de"),
+                    persist_session=True,
                 )
                 if isinstance(res, str) and res in LOGIN_ERRORS:
                     errors["base"] = res

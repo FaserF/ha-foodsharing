@@ -57,8 +57,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # wrong host and are never sent.
     coordinator.add_entry(entry)
 
-    if is_new_coordinator:
-        await coordinator.async_load_session()
+    # Always reload persisted session (e.g. fresh cookies written by reauth TOTP).
+    await coordinator.async_load_session()
 
     async def _async_initial_fetch() -> None:
         try:

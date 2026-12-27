@@ -116,3 +116,102 @@ async def test_coordinator_reauth_recovery():
 
         assert mock_login.called
         assert mock_login.call_count == 1
+
+
+@pytest.mark.asyncio
+async def test_validate_credentials_401_with_totp_not_misclassified(caplog):
+    """HTTP 401 with 'email, password or code are invalid' must return False and log WARNING."""
+    import logging
+
+    with patch(
+        "custom_components.foodsharing.config_flow.async_create_clientsession"
+    ) as mock_session_getter:
+        mock_session = MagicMock(spec=aiohttp.ClientSession)
+        mock_session.cookie_jar = aiohttp.CookieJar()
+        mock_session_getter.return_value = mock_session
+
+        mock_login_page = AsyncMock()
+        mock_login_page.status = 200
+        mock_login_page.text.return_value = "login"
+        mock_session.get.return_value.__aenter__.return_value = mock_login_page
+
+        mock_resp_401 = AsyncMock()
+        mock_resp_401.status = 401
+        mock_resp_401.json.return_value = {
+            "message": "email, password or code are invalid",
+            "code": 401,
+        }
+        mock_session.post.return_value.__aenter__.return_value = mock_resp_401
+
+        with caplog.at_level(logging.WARNING):
+            res = await validate_credentials(
+                MagicMock(), "user@example.com", "pw", totp="123 456"
+            )
+
+        assert res is False
+        assert "Login failed (401)" in caplog.text
+        sent_payload = mock_session.post.call_args.kwargs["json"]
+        assert sent_payload["code"] == "123456"
+
+
+@pytest.mark.asyncio
+async def test_validate_credentials_persist_session_saves_cookie_and_updates_coordinator(
+    tmp_path,
+):
+    """persist_session=True must save FS_SESSID and hydrate an existing coordinator."""
+    from http.cookies import SimpleCookie
+
+    from yarl import URL
+
+    from custom_components.foodsharing.const import CSRF_COOKIE, DOMAIN, SESSION_COOKIE
+
+    hass = MagicMock()
+    hass.config.path = lambda *parts: str(tmp_path.joinpath(*parts))
+
+    async def _run_exec(fn, *args):
+        return fn(*args)
+
+    hass.async_add_executor_job = AsyncMock(side_effect=_run_exec)
+    (tmp_path / ".storage").mkdir(parents=True, exist_ok=True)
+
+    coord = MagicMock()
+    coord._2fa_pending = True
+    hass.data = {DOMAIN: {"accounts": {"user@example.com": coord}}}
+
+    with patch(
+        "custom_components.foodsharing.config_flow.async_create_clientsession"
+    ) as mock_session_getter:
+        mock_session = MagicMock(spec=aiohttp.ClientSession)
+        jar = aiohttp.CookieJar()
+        sc = SimpleCookie()
+        sc[SESSION_COOKIE] = "sess_abc"
+        sc[SESSION_COOKIE]["domain"] = ".foodsharing.de"
+        sc[CSRF_COOKIE] = "csrf_xyz"
+        sc[CSRF_COOKIE]["domain"] = ".foodsharing.de"
+        jar.update_cookies(sc, URL("https://foodsharing.de"))
+        mock_session.cookie_jar = jar
+        mock_session_getter.return_value = mock_session
+
+        mock_login_page = AsyncMock()
+        mock_login_page.status = 200
+        mock_login_page.text.return_value = "login"
+        mock_session.get.return_value.__aenter__.return_value = mock_login_page
+
+        mock_resp_ok = AsyncMock()
+        mock_resp_ok.status = 200
+        mock_resp_ok.json.return_value = {"id": 42}
+        mock_session.post.return_value.__aenter__.return_value = mock_resp_ok
+
+        res = await validate_credentials(
+            hass, "user@example.com", "pw", totp="123-456", persist_session=True
+        )
+
+    assert res == "42"
+    coord._restore_cookies.assert_called_once_with(
+        {SESSION_COOKIE: "sess_abc", CSRF_COOKIE: "csrf_xyz"}
+    )
+    assert coord.user_id == "42"
+    assert coord._xsrf_token == "csrf_xyz"
+    assert coord._2fa_pending is False
+    saved = tmp_path / ".storage" / "foodsharing_session_user_example_com.json"
+    assert saved.exists()

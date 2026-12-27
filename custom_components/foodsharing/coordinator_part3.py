@@ -320,19 +320,22 @@ class _FoodsharingCoordinatorPart3Mixin:
                 await self.fetch_csrf()
 
                 # 3. Attempt login
+                totp_clean = (
+                    "".join(str(totp).split()).replace("-", "") if totp else None
+                )
                 login_payload = {
                     "email": self.email,
                     "password": self.password,
                     "rememberMe": True,
                 }
-                if totp:
-                    login_payload["code"] = str(totp)
+                if totp_clean:
+                    login_payload["code"] = totp_clean
 
                 login_url = f"{self.base_url}/api/login"
                 _LOGGER.debug(
                     "Attempting login for %s (TOTP: %s)",
                     mask_email(self.email),
-                    "Yes" if totp else "No",
+                    "Yes" if totp_clean else "No",
                 )
                 async with self.session.post(
                     login_url, json=login_payload, headers=self.authenticated_headers
@@ -343,13 +346,14 @@ class _FoodsharingCoordinatorPart3Mixin:
                     except Exception:
                         await response.text()
 
+                    message = str(body.get("message", "")) if isinstance(body, dict) else ""
                     is_2fa = (
                         response.status in (403, 401)
                         and isinstance(body, dict)
                         and (
                             body.get("code") == "2fa_required"
-                            or "2FA required" in body.get("message", "")
-                            or (totp and "code" in body.get("message", ""))
+                            or "2FA required" in message
+                            or (response.status == 403 and not totp_clean)
                         )
                     )
 

@@ -1,19 +1,104 @@
 """Credential validation and location helpers for Foodsharing config flow."""
 
 import logging
+from datetime import UTC, datetime
 from typing import Any
 
 import aiohttp
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
-from .const import CSRF_COOKIE
+from .const import CSRF_COOKIE, DOMAIN, SESSION_COOKIE
 from .helpers import format_exception, mask_email, summarize_http_error
 
 _LOGGER = logging.getLogger(__name__)
 
 # Results of validate_credentials() that map directly onto a form error key.
 LOGIN_ERRORS = {"cannot_connect", "account_not_activated", "rate_limited"}
+
+
+def _normalize_totp(totp: str | None) -> str | None:
+    """Strip whitespace and dashes from user-entered TOTP codes."""
+    if not totp:
+        return None
+    cleaned = "".join(str(totp).split()).replace("-", "")
+    return cleaned or None
+
+
+def _is_2fa_challenge(
+    status: int, body: Any, totp_clean: str | None
+) -> bool:
+    """Return True when the backend response is a 2FA prompt rather than bad credentials."""
+    if not isinstance(body, dict):
+        return False
+    message = str(body.get("message", ""))
+    if body.get("code") == "2fa_required" or "2FA required" in message:
+        return True
+    # foodsharing.de returns HTTP 403 when 2FA is needed and HTTP 401 for invalid
+    # email/password/code ("email, password or code are invalid").
+    return status == 403 and not totp_clean
+
+
+async def persist_validated_session(
+    hass: HomeAssistant,
+    email: str,
+    session: aiohttp.ClientSession,
+    user_id: str | None,
+) -> None:
+    """Persist authenticated session cookies from a config/reauth flow.
+
+    Without this, a successful TOTP re-authentication in an isolated session
+    discards FS_SESSID and immediately triggers another 2FA loop on reload.
+    """
+    try:
+        cookie_jar = getattr(session, "cookie_jar", None)
+        if cookie_jar is None:
+            return
+        cookies: dict[str, str] = {}
+        xsrf_token: str | None = None
+        for cookie in cookie_jar:
+            key = getattr(cookie, "key", None)
+            value = getattr(cookie, "value", None)
+            if not key or not value:
+                continue
+            domain = str(cookie.get("domain", "")).lower()
+            if "foodsharing" in domain or key in (SESSION_COOKIE, CSRF_COOKIE):
+                cookies[key] = value
+                if key == CSRF_COOKIE:
+                    xsrf_token = value
+        if not cookies:
+            return
+
+        from .coordinator_part4 import _write_session_file
+
+        safe_email = email.replace("@", "_").replace(".", "_")
+        session_file = hass.config.path(
+            ".storage", f"foodsharing_session_{safe_email}.json"
+        )
+        data: dict[str, Any] = {
+            "cookies": cookies,
+            "user_id": user_id if user_id and user_id != "unknown_user" else None,
+            "xsrf_token": xsrf_token,
+            "updated_at": datetime.now(UTC).isoformat(),
+        }
+        await hass.async_add_executor_job(_write_session_file, session_file, data)
+
+        # Also update any live coordinator so reload picks up the fresh session.
+        accounts = hass.data.get(DOMAIN, {}).get("accounts", {})
+        coordinator = accounts.get(email)
+        if coordinator is not None:
+            coordinator._restore_cookies(cookies)
+            if data["user_id"]:
+                coordinator.user_id = str(data["user_id"])
+            if xsrf_token:
+                coordinator._xsrf_token = xsrf_token
+            coordinator._2fa_pending = False
+    except Exception as err:
+        _LOGGER.warning(
+            "Failed to persist authenticated session for %s: %s",
+            mask_email(email),
+            format_exception(err),
+        )
 
 
 async def validate_credentials(
@@ -23,6 +108,8 @@ async def validate_credentials(
     totp: str | None = None,
     use_beta: bool = False,
     domain: str = "foodsharing_de",
+    *,
+    persist_session: bool = False,
 ) -> str | bool | dict[str, Any]:
     """Validate the user credentials against the foodsharing API.
 
@@ -32,9 +119,12 @@ async def validate_credentials(
     """
     session = async_create_clientsession(hass, auto_cleanup=False)
     try:
-        return await _validate_credentials(
+        res = await _validate_credentials(
             session, email, password, totp, use_beta, domain
         )
+        if persist_session and isinstance(res, str) and res not in LOGIN_ERRORS:
+            await persist_validated_session(hass, email, session, res)
+        return res
     finally:
         session.detach()
 
@@ -67,6 +157,7 @@ async def _validate_credentials(
     }
     timeout = aiohttp.ClientTimeout(total=15)
 
+    totp_clean = _normalize_totp(totp)
     try:
         # Get CSRF token by hitting /login first
         async with session.get(
@@ -82,7 +173,7 @@ async def _validate_credentials(
             if csrf_token_val:
                 headers["X-CSRF-Token"] = csrf_token_val
 
-        if not totp:
+        if not totp_clean:
             current_url = f"{base_url}/api/users/current"
             async with session.get(
                 current_url, headers=headers, timeout=timeout
@@ -99,13 +190,13 @@ async def _validate_credentials(
 
     try:
         login_payload = {"email": email, "password": password, "rememberMe": True}
-        if totp:
-            login_payload["code"] = totp
+        if totp_clean:
+            login_payload["code"] = totp_clean
 
         _LOGGER.debug(
             "Attempting login for %s (TOTP: %s, Beta: %s)",
             mask_email(email),
-            "Yes" if totp else "No",
+            "Yes" if totp_clean else "No",
             use_beta,
         )
         async with session.post(
@@ -167,23 +258,18 @@ async def _validate_credentials(
             if response.status in (400, 401, 403):
                 try:
                     body = await response.json()
-                    is_2fa = isinstance(body, dict) and (
-                        body.get("code") == "2fa_required"
-                        or "2FA required" in body.get("message", "")
-                        or (totp and "code" in body.get("message", ""))
-                    )
-
-                    if is_2fa:
+                    if _is_2fa_challenge(response.status, body, totp_clean):
                         _LOGGER.debug(
                             "2FA challenge for %s (TOTP provided: %s)",
                             mask_email(email),
-                            "Yes" if totp else "No",
+                            "Yes" if totp_clean else "No",
                         )
                         return {"2fa_required": True}
                     _LOGGER.warning(
-                        "Login failed (%s) for %s: %s",
+                        "Login failed (%s) for %s (TOTP: %s): %s",
                         response.status,
                         mask_email(email),
+                        "Yes" if totp_clean else "No",
                         summarize_http_error(str(body)),
                     )
                 except Exception as err:

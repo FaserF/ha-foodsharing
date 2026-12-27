@@ -15,7 +15,9 @@ from .config_flow_base import BaseConfigFlow
 from .config_flow_constants import (
     LOGIN_ERRORS,
     _location_to_dict,
+    _normalize_totp,
     _validate_credentials,
+    persist_validated_session,
 )
 from .const import (
     CONF_DISTANCE,
@@ -44,13 +46,18 @@ async def validate_credentials(
     totp: str | None = None,
     use_beta: bool = False,
     domain: str = "foodsharing_de",
+    *,
+    persist_session: bool = False,
 ) -> str | bool | dict[str, Any]:
     """Validate credentials using an isolated HA client session."""
     session = async_create_clientsession(hass, auto_cleanup=False)
     try:
-        return await _validate_credentials(
+        res = await _validate_credentials(
             session, email, password, totp, use_beta, domain
         )
+        if persist_session and isinstance(res, str) and res not in LOGIN_ERRORS:
+            await persist_validated_session(hass, email, session, res)
+        return res
     finally:
         session.detach()
 
@@ -277,7 +284,7 @@ class FoodsharingConfigFlow(BaseConfigFlow, domain=DOMAIN):  # type: ignore[call
         errors = {}
         if user_input is not None:
             try:
-                code = user_input["code"]
+                code = _normalize_totp(user_input["code"]) or ""
                 res = await validate_credentials(
                     self.hass,
                     self._user_input[CONF_EMAIL],
@@ -285,6 +292,7 @@ class FoodsharingConfigFlow(BaseConfigFlow, domain=DOMAIN):  # type: ignore[call
                     code,
                     self._user_input.get(CONF_USE_BETA_API, False),
                     self._user_input.get(CONF_DOMAIN, "foodsharing_de"),
+                    persist_session=True,
                 )
                 if isinstance(res, str) and res in LOGIN_ERRORS:
                     errors["base"] = res
