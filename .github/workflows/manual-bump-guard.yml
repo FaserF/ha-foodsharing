@@ -16,8 +16,8 @@ on:
       - "**/*.csproj"
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  group: manual-bump-guard-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
